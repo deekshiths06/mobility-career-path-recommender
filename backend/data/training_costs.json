@@ -1,0 +1,9 @@
+{
+  "currency": null,
+  "skills": {},
+  "notes": [
+    "No training costs are present in cleaned_dataset.csv.",
+    "Each key in skills must be a dataset skill; each value must contain a numeric amount and may contain currency and source.",
+    "Unpriced skills are reported with null cost estimates instead of invented values."
+  ]
+}
