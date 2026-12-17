@@ -1,4 +1,5 @@
 import Icon from '../Icon';
+import { motion, useReducedMotion } from 'motion/react';
 import { asArray, asObject, coveragePercent, friendlyLabel, labelOf, textOr } from './dashboardUtils';
 import {
   CoverageRing,
@@ -8,6 +9,7 @@ import {
   SectionHeader,
   SkillChips,
 } from './Shared';
+import SkillGapVisual from './SkillGapVisual';
 
 function groupByCategory(items) {
   return items.reduce((groups, item) => {
@@ -23,6 +25,7 @@ function groupByCategory(items) {
 }
 
 export default function SkillGapSection({ recommendation }) {
+  const reduce = useReducedMotion();
   const skillGap = asObject(recommendation.skill_gap);
   const learning = asObject(recommendation.learning);
   const matched = asArray(skillGap.matched_skills).filter((item) => labelOf(item));
@@ -33,6 +36,7 @@ export default function SkillGapSection({ recommendation }) {
     .map(asObject)
     .filter((item) => textOr(item.certification, null))
     .slice(0, 6);
+  const reveal = reduce ? {} : { initial: { opacity: 0, y: 14 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true }, transition: { duration: 0.45 } };
 
   return (
     <div className="db-section" id="skill-gap">
@@ -45,7 +49,13 @@ export default function SkillGapSection({ recommendation }) {
         <Pill tone="blue">{textOr(skillGap.career, 'Target career')}</Pill>
       </SectionHeader>
 
-      <section className="db-card db-coverage-card">
+      <motion.section className="db-card db-coverage-card" {...reveal}>
+        <div className="db-card-body">
+          <SkillGapVisual skillGap={skillGap} />
+        </div>
+      </motion.section>
+
+      <motion.section className="db-card db-coverage-card" {...reveal}>
         <div className="db-card-body db-coverage-hero">
           <CoverageRing value={skillGap.coverage} />
           <div className="db-coverage-copy">
@@ -57,7 +67,7 @@ export default function SkillGapSection({ recommendation }) {
             <ProgressBar value={skillGap.coverage} label="Skill coverage" />
           </div>
         </div>
-      </section>
+      </motion.section>
 
       <div className="db-section-grid db-section-grid-2">
         <section className="db-card">

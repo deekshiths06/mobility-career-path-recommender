@@ -52,6 +52,21 @@ def _user_has_skill(profile: ProfileRequest, category: str, skill: str, user_ski
 
 
 def analyze_skill_gap(profile: ProfileRequest, career: str) -> dict[str, Any]:
+    from app.services.catalog import is_known_career
+    if not is_known_career(career):
+        return {
+            "career": career,
+            "coverage": 0.0,
+            "gap_ratio": 1.0,
+            "requirements": [],
+            "missing_skills": [],
+            "matched_skills": [],
+            "supported_by_dataset": False,
+            "notes": [
+                "This career is not in the current dataset-backed catalog, so required skills cannot be estimated from observed career records.",
+                "Add this career to the dataset-backed catalog with verified requirements to enable skill-gap analysis.",
+            ],
+        }
     requirements = career_requirements(career)
     total_share = sum(item["share"] for item in requirements)
     missing: list[dict[str, Any]] = []
@@ -72,6 +87,7 @@ def analyze_skill_gap(profile: ProfileRequest, career: str) -> dict[str, Any]:
         "career": career,
         "coverage": coverage,
         "gap_ratio": round(1.0 - coverage, 4),
+        "supported_by_dataset": True,
         "requirements": requirements,
         "missing_skills": missing,
         "matched_skills": matched,

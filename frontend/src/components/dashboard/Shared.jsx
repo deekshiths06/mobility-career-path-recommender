@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { motion, useReducedMotion } from 'motion/react';
 import Icon from '../Icon';
 import { asArray, asObject, coverageWidth, hasText, labelOf, presentValue, safeUrl, textOr } from './dashboardUtils';
 
@@ -112,6 +113,7 @@ export function CoverageRing({ value }) {
 }
 
 export function ProgressBar({ value, label }) {
+  const reduce = useReducedMotion();
   const width = coverageWidth(value);
   return (
     <div
@@ -122,7 +124,7 @@ export function ProgressBar({ value, label }) {
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <span style={{ width: `${width}%` }} />
+      {reduce ? <span style={{ width: `${width}%` }} /> : <motion.span initial={{ width: 0 }} whileInView={{ width: `${width}%` }} viewport={{ once: true }} transition={{ duration: 0.8, ease: 'easeOut' }} />}
     </div>
   );
 }

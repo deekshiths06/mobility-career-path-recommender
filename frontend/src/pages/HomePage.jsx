@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react';
+﻿import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Icon from '../components/Icon';
 import LoadingState from '../components/LoadingState';
 import RemoteImage from '../components/RemoteImage';
 import StatusBanner from '../components/StatusBanner';
 import { api } from '../services/api';
+
+const SceneCanvas = lazy(() => import('../components/three/SceneCanvas'));
+const HeroScene = lazy(() => import('../components/three/HeroScene'));
 
 const IMAGES = {
   hero: '/images/career-hero.jpg',
@@ -14,36 +18,12 @@ const IMAGES = {
 };
 
 const features = [
-  {
-    title: 'Career guidance built around you',
-    text: 'Explore career directions shaped by your education, work background, skills, and interests.',
-    icon: 'sparkles',
-  },
-  {
-    title: 'Clear fit checks',
-    text: 'See what matches your profile and which details to review before you apply or prepare.',
-    icon: 'shield-check',
-  },
-  {
-    title: 'A practical career route',
-    text: 'Move from where you are now to your chosen target with clear next steps.',
-    icon: 'route',
-  },
-  {
-    title: 'Skill gap clarity',
-    text: 'Understand which skills you already have and which ones to develop next.',
-    icon: 'puzzle',
-  },
-  {
-    title: 'Learning that fits your goal',
-    text: 'Find courses and certification areas that can help you prepare for the role you want.',
-    icon: 'book-open',
-  },
-  {
-    title: 'Budget-aware planning',
-    text: 'Plan your next steps with course and training prices shown only when they are available.',
-    icon: 'wallet',
-  },
+  { title: 'Career guidance built around you', text: 'Explore career directions shaped by your education, work background, skills, and interests.', icon: 'sparkles' },
+  { title: 'Clear fit checks', text: 'See what matches your profile and which details to review before you apply or prepare.', icon: 'shield-check' },
+  { title: 'A practical career route', text: 'Move from where you are now to your chosen target with clear next steps.', icon: 'route' },
+  { title: 'Skill gap clarity', text: 'Understand which skills you already have and which ones to develop next.', icon: 'puzzle' },
+  { title: 'Learning that fits your goal', text: 'Find courses and certification areas that can help you prepare for the role you want.', icon: 'book-open' },
+  { title: 'Budget-aware planning', text: 'Plan your next steps with course and training prices shown only when they are available.', icon: 'wallet' },
 ];
 
 const workflowSteps = [
@@ -54,24 +34,9 @@ const workflowSteps = [
 ];
 
 const contributions = [
-  {
-    title: 'Guidance you can understand',
-    icon: 'sparkles',
-    text: 'Recommendations explain what in your profile aligns with the career you chose and what to work on next. They are guidance, not a promise of a job, admission, promotion, or salary.',
-    points: ['Plain-language explanations', 'No guaranteed outcomes', 'Clear next steps'],
-  },
-  {
-    title: 'Career insight',
-    icon: 'route',
-    text: 'See how your current education or role connects to a target career, which skills matter, and where a direct move or a gradual route makes sense.',
-    points: ['Career routes', 'Skill coverage', 'Focus areas'],
-  },
-  {
-    title: 'Learning planning',
-    icon: 'wallet',
-    text: 'Course details, certification areas, and training progress are summarized so you can decide what is worth your time and budget.',
-    points: ['Relevant courses', 'Budget-aware choices', 'Saved learning progress'],
-  },
+  { title: 'Guidance you can understand', icon: 'sparkles', text: 'Recommendations explain what in your profile aligns with the career you chose and what to work on next. They are guidance, not a promise of a job, admission, promotion, or salary.', points: ['Plain-language explanations', 'No guaranteed outcomes', 'Clear next steps'] },
+  { title: 'Career insight', icon: 'route', text: 'See how your current education or role connects to a target career, which skills matter, and where a direct move or a gradual route makes sense.', points: ['Career routes', 'Skill coverage', 'Focus areas'] },
+  { title: 'Learning planning', icon: 'wallet', text: 'Course details, certification areas, and training progress are summarized so you can decide what is worth your time and budget.', points: ['Relevant courses', 'Budget-aware choices', 'Saved learning progress'] },
 ];
 
 const processSteps = [
@@ -85,32 +50,31 @@ const processSteps = [
 ];
 
 const useCases = [
-  {
-    type: 'Student',
-    eyebrow: 'Benefits for students',
-    title: 'Prepare for the right career path early',
-    text: 'Students can use the platform to connect education, projects, internships, and interests to a target career. The system helps identify readiness, missing skills, and learning focus areas before entering the workforce.',
-    points: ['Education and academic profile', 'Career readiness and eligibility checks', 'Skills and certifications to develop'],
-    icon: 'graduation-cap',
-    image: IMAGES.student,
-    imageAlt: 'Indian college students studying and working on laptops together',
-  },
-  {
-    type: 'Employee',
-    eyebrow: 'Benefits for employees',
-    title: 'Plan a confident career transition',
-    text: 'Employees can use the platform to evaluate internal mobility or career transitions. By using current experience and skills, the system highlights eligibility, pathway steps, and development opportunities for the target role.',
-    points: ['Current employment and experience', 'Target role eligibility and pathway', 'Skill gaps and training opportunities'],
-    icon: 'briefcase',
-    image: IMAGES.employee,
-    imageAlt: 'Indian professionals collaborating in a modern corporate office',
-  },
+  { type: 'Student', eyebrow: 'Benefits for students', title: 'Prepare for the right career path early', text: 'Students can use the platform to connect education, projects, internships, and interests to a target career. The system helps identify readiness, missing skills, and learning focus areas before entering the workforce.', points: ['Education and academic profile', 'Career readiness and eligibility checks', 'Skills and certifications to develop'], icon: 'graduation-cap', image: IMAGES.student, imageAlt: 'Indian college students studying and working on laptops together' },
+  { type: 'Employee', eyebrow: 'Benefits for employees', title: 'Plan a confident career transition', text: 'Employees can use the platform to evaluate internal mobility or career transitions. By using current experience and skills, the system highlights eligibility, pathway steps, and development opportunities for the target role.', points: ['Current employment and experience', 'Target role eligibility and pathway', 'Skill gaps and training opportunities'], icon: 'briefcase', image: IMAGES.employee, imageAlt: 'Indian professionals collaborating in a modern corporate office' },
 ];
 
+function HeroFallback() {
+  return (
+    <div className="hero-scene-fallback" aria-hidden="true">
+      <div className="hero-scene-fallback-orb orb-a" />
+      <div className="hero-scene-fallback-orb orb-b" />
+      <div className="hero-scene-fallback-path" />
+      <div className="hero-scene-fallback-nodes">
+        {['Education', 'Skills', 'Experience', 'Learning', 'Target Career'].map((label, i) => (
+          <span key={label} className={`fallback-node ${i === 4 ? 'active' : ''}`}>{label}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function HomePage() {
+  const reduce = useReducedMotion();
   const [health, setHealth] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [introVisible, setIntroVisible] = useState(() => !reduce);
 
   useEffect(() => {
     let active = true;
@@ -121,21 +85,50 @@ export default function HomePage() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    if (reduce) return undefined;
+    const t = window.setTimeout(() => setIntroVisible(false), 2600);
+    return () => window.clearTimeout(t);
+  }, [reduce]);
+
+  const reveal = (delay = 0) => reduce ? {} : { initial: { opacity: 0, y: 20 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: 0.2 }, transition: { duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] } };
+
   return (
     <div className="page public-home">
-      <section className="hero-section" id="home">
-        <div className="container hero-grid">
-          <div className="hero-copy">
+      <section className="hero-section hero-section-3d" id="home">
+        <div className="hero-3d-bg" aria-hidden="true">
+          {!reduce ? (
+            <Suspense fallback={<HeroFallback />}>
+              <SceneCanvas className="hero-scene-canvas" fallback={<HeroFallback />} camera={{ position: [0, 0, 7.8], fov: 46 }} dpr={[1, 1.6]}>
+                <HeroScene reducedMotion={reduce} />
+              </SceneCanvas>
+            </Suspense>
+          ) : <HeroFallback />}
+          <div className="hero-3d-overlay" />
+        </div>
+
+        <AnimatePresence>
+          {introVisible && (
+            <motion.div className="hero-intro-overlay" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8, ease: 'easeOut' }} aria-hidden="true">
+              <motion.div className="hero-intro-inner" initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>
+                <span className="hero-intro-kicker"><Icon name="sparkles" size={16} /> Intelligent Career Mobility</span>
+                <p className="hero-intro-title">Discover Your Potential.</p>
+                <p className="hero-intro-sub">Build Your Future.</p>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="container hero-grid hero-grid-3d hero-grid-3d-solo">
+          <motion.div className="hero-copy hero-copy-3d" {...reveal(0)}>
             <span className="hero-pill"><Icon name="sparkles" size={16} /> Intelligent career mobility</span>
-            <h1 className="hero-title">Build Your Future. <span>Discover Your Career Path.</span></h1>
+            <h1 className="hero-title">Discover Your Potential. <span>Build Your Future.</span></h1>
             <p className="hero-lead">
-              The Intelligent Career Mobility &amp; Skill Development System helps Indian students and employees
-              identify career opportunities, check eligibility, discover career pathways, and develop the skills needed
-              for their target roles.
+              An intelligent career-tech platform that helps Indian students and employees map their skills, discover the right opportunities, and move toward their next career milestone with confidence.
             </p>
             <div className="hero-actions">
               <Link to="/register" className="btn btn-primary btn-lg">Get Started <Icon name="arrow-right" size={18} /></Link>
-              <Link to="/quick-profile" className="btn btn-outline-light btn-lg"><Icon name="clipboard" size={17} /> Try without an account</Link>
+              <Link to="/careers" className="btn btn-outline-light btn-lg"><Icon name="compass" size={17} /> Explore Careers</Link>
               <Link to="/login" className="text-link hero-login-link">Login</Link>
             </div>
             <p className="hero-helper">
@@ -149,39 +142,23 @@ export default function HomePage() {
             <div className="hero-meta">
               {loading && <LoadingState label="Checking platform status..." />}
               {!loading && error && (
-                <StatusBanner
-                  type="warning"
-                  title="Platform status unavailable"
-                  message={`${error} You can still explore the platform and try again later.`}
-                />
+                <StatusBanner type="warning" title="Platform status unavailable" message={`${error} You can still explore the platform and try again later.`} />
               )}
               {!loading && !error && health && (
-                <span className="api-chip">
-                  <span className="status-dot" aria-hidden="true" />
-                  Platform online
-                </span>
+                <span className="api-chip"><span className="status-dot" aria-hidden="true" />Platform online</span>
               )}
             </div>
-          </div>
-
-          <div className="hero-visual">
-            <div className="hero-visual-frame">
-              <RemoteImage
-                className="hero-photo"
-                src={IMAGES.hero}
-                fallback={IMAGES.employee}
-                alt="Indian professionals collaborating in a modern corporate office"
-                loading="eager"
-              />
-              <div className="hero-floating">
-                <span className="hero-floating-icon"><Icon name="route" size={22} /></span>
-                <div>
-                  <strong>Your path, visualized</strong>
-                  <p>From current skills to target career</p>
-                </div>
-              </div>
+            <div className="hero-live-badge" aria-hidden="true">
+              <span className="hero-live-dot" />
+              <span>Live 3D career pathway</span>
+              <span className="hero-live-sep">•</span>
+              <span>Education</span>
+              <span className="hero-live-sep">→</span>
+              <span>Skills</span>
+              <span className="hero-live-sep">→</span>
+              <span>Career</span>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -204,18 +181,18 @@ export default function HomePage() {
 
       <section className="section features-section" id="features">
         <div className="container">
-          <div className="section-head">
+          <motion.div className="section-head" {...reveal(0)}>
             <p className="eyebrow">Platform capabilities</p>
             <h2>Everything you need to plan the next move</h2>
             <p className="lead">One connected workspace for career discovery, eligibility checks, pathway planning, and practical skill building.</p>
-          </div>
+          </motion.div>
           <div className="feature-grid">
-            {features.map((feature) => (
-              <article key={feature.title} className="card feature-card">
+            {features.map((feature, index) => (
+              <motion.article key={feature.title} className="card feature-card" {...reveal(index * 0.05)} whileHover={reduce ? undefined : { y: -6, transition: { duration: 0.2 } }}>
                 <span className="feature-icon"><Icon name={feature.icon} size={26} /></span>
                 <h3>{feature.title}</h3>
                 <p>{feature.text}</p>
-              </article>
+              </motion.article>
             ))}
           </div>
         </div>
@@ -223,21 +200,21 @@ export default function HomePage() {
 
       <section className="section process-section" id="how-it-works">
         <div className="container">
-          <div className="section-head">
+          <motion.div className="section-head" {...reveal(0)}>
             <p className="eyebrow">How it works</p>
             <h2>A clear path from profile to career plan</h2>
             <p className="lead">Follow a guided process powered by the existing recommendation, eligibility, pathway, and learning services.</p>
-          </div>
+          </motion.div>
           <div className="process-grid process-grid-7">
             {processSteps.map((step, index) => (
-              <article key={step.title} className="process-step">
+              <motion.article key={step.title} className="process-step" {...reveal(index * 0.04)}>
                 <div className="step-top">
                   <span className="step-number">0{index + 1}</span>
                   <span className="step-icon"><Icon name={step.icon} size={21} /></span>
                 </div>
                 <h3>{step.title}</h3>
                 <p>{step.text}</p>
-              </article>
+              </motion.article>
             ))}
           </div>
         </div>

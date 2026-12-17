@@ -16,6 +16,7 @@ def load_course_catalog() -> dict[str, Any]:
             "sources": {},
             "notes": ["Verified course catalog is unavailable."],
             "courses": [],
+            "certifications": [],
         }
     try:
         data = json.loads(VERIFIED_COURSES_PATH.read_text(encoding="utf-8"))
@@ -26,6 +27,7 @@ def load_course_catalog() -> dict[str, Any]:
             "sources": {},
             "notes": ["Verified course catalog could not be read."],
             "courses": [],
+            "certifications": [],
         }
     if not isinstance(data, dict):
         return {
@@ -34,9 +36,12 @@ def load_course_catalog() -> dict[str, Any]:
             "sources": {},
             "notes": ["Verified course catalog must contain an object."],
             "courses": [],
+            "certifications": [],
         }
     if not isinstance(data.get("courses"), list):
         data["courses"] = []
+    if not isinstance(data.get("certifications"), list):
+        data["certifications"] = []
     return data
 
 
@@ -71,6 +76,42 @@ def _sector_ids(profile: Any) -> set[str]:
         if resolved:
             result.add(resolved)
     return result
+
+
+def _duration_months(value: object) -> tuple[int | None, int | None]:
+    text = _normalize(value)
+    if not text or "self" in text or "flexible" in text:
+        return None, None
+    nums = [int(n) for n in re.findall(r"\d+", text)]
+    if not nums:
+        return None, None
+    if "year" in text:
+        nums = [n * 12 for n in nums]
+    elif "week" in text:
+        nums = [max(1, round(n / 4.3)) for n in nums]
+    elif "day" in text:
+        nums = [max(1, round(n / 30)) for n in nums]
+    if "less than" in text or "under" in text:
+        return 0, nums[0]
+    if "more than" in text or "over" in text or "+" in text:
+        return nums[0], None
+    if len(nums) >= 2:
+        return min(nums[0], nums[1]), max(nums[0], nums[1])
+    return nums[0], nums[0]
+
+
+def _duration_match(preferred: object, actual: object) -> bool | None:
+    pmin, pmax = _duration_months(preferred)
+    amin, amax = _duration_months(actual)
+    if pmin is None and pmax is None:
+        return None
+    if amin is None and amax is None:
+        return None
+    if pmax is not None and amin is not None and amin > pmax:
+        return False
+    if amax is not None and pmin is not None and amax < pmin:
+        return False
+    return True
 
 
 def budget_limit(profile: Any) -> dict[str, Any]:
@@ -315,5 +356,211 @@ def recommend_verified_courses(
         },
         "sources": catalog.get("sources", {}),
         "last_verified": catalog.get("last_verified"),
+        "notes": notes,
+    }
+
+
+def _profile_track(profile: Any) -> str:
+    user_type = _normalize(getattr(profile, "user_type", ""))
+    return "student" if user_type == "student" else "employee"
+
+
+def _credential_sector_ids(credential: dict[str, Any]) -> set[str]:
+    return _course_sector_ids(credential)
+
+
+def _credential_reason(
+    credential: dict[str, Any],
+    matched: list[dict[str, Any]],
+    user_sectors: set[str],
+    target_careers: set[str],
+    budget_fit: str,
+) -> str:
+    if matched:
+        reason = "Builds skills you want to develop: " + ", ".join(
+            sorted({str(item.get("skill")) for item in matched})
+        ) + "."
+    elif user_sectors & _credential_sector_ids(credential):
+        reason = "Relevant to the sector or industry selected in the profile."
+    elif target_careers & {
+        _normalize(item) for item in credential.get("target_careers", []) or []
+    }:
+        reason = "Recognised credential for the target career or selected career interests."
+    else:
+        reason = "Official credential from a recognised provider."
+
+    if budget_fit == "price_unverified":
+        reason += " India pricing is not verified in the catalog; check the official provider page."
+    elif budget_fit in {"free", "within_budget"}:
+        reason += " The verified fee fits the stated learning budget."
+    return reason
+
+
+def recommend_credentials(
+    profile: Any,
+    gap: dict[str, Any],
+    career: str | None = None,
+    limit: int = 6,
+) -> dict[str, Any]:
+    catalog = load_course_catalog()
+    budget = budget_limit(profile)
+    target = career or getattr(profile, "target_career", None)
+    user_sectors = _sector_ids(profile)
+    missing = gap.get("missing_skills", []) or []
+    target_careers = {_normalize(target)} if target else set()
+    target_careers.update(
+        _normalize(item) for item in (getattr(profile, "career_interests", []) or [])
+    )
+    all_credentials = [
+        item for item in catalog.get("certifications", []) if isinstance(item, dict)
+    ]
+
+    track = _profile_track(profile)
+    preference = _normalize(budget["course_preference"])
+    free_only = "free" in preference and "paid" not in preference and "both" not in preference
+    paid_only = "paid" in preference and "free" not in preference and "both" not in preference
+    budget_is_zero = budget["max_course_fee"] <= 0
+
+    candidates: list[tuple[dict[str, Any], str, bool, float | None]] = []
+    for credential in all_credentials:
+        tracks = {_normalize(item) for item in credential.get("tracks", []) or []}
+        if tracks and track not in tracks and "both" not in tracks:
+            continue
+
+        fee_value = credential.get("fee_amount")
+        fee = float(fee_value) if isinstance(fee_value, (int, float)) else None
+        verified = bool(credential.get("fee_verified")) and fee is not None
+        verified_free = verified and fee == 0
+
+        if free_only and not verified_free:
+            continue
+        if paid_only and verified_free:
+            continue
+        if budget_is_zero and not verified_free:
+            continue
+        if verified and fee is not None and fee > budget["max_course_fee"]:
+            continue
+
+        if verified:
+            budget_fit = "free" if fee == 0 else "within_budget"
+        else:
+            budget_fit = "price_unverified"
+        candidates.append((credential, budget_fit, verified, fee))
+
+    scored: list[tuple[float, dict[str, Any], list[dict[str, Any]], str]] = []
+    for credential, budget_fit, verified, fee in candidates:
+        skill_score, matched = _missing_score(credential, missing)
+        score = skill_score
+        if "all" in {_normalize(item) for item in credential.get("sectors", []) or []}:
+            score += 0.5
+        score += 2.0 * len(user_sectors & _credential_sector_ids(credential))
+        credential_careers = {
+            _normalize(item) for item in credential.get("target_careers", []) or []
+        }
+        if target_careers & credential_careers:
+            score += 3.0
+        if verified and fee == 0:
+            score += 0.5
+        if track in {_normalize(item) for item in credential.get("tracks", []) or []}:
+            score += 0.25
+        if not verified:
+            score -= 0.5
+        scored.append((score, credential, matched, budget_fit))
+
+    scored.sort(
+        key=lambda item: (
+            -item[0],
+            0 if item[3] in {"free", "within_budget"} else 1,
+            str(item[1].get("title")),
+        )
+    )
+
+    credentials: list[dict[str, Any]] = []
+    for score, credential, matched, budget_fit in scored[:limit]:
+        evidence = [
+            {
+                "skill": item.get("skill"),
+                "category": item.get("category"),
+                "observed_count": item.get("count"),
+                "observed_share": item.get("share"),
+                "match": item.get("match"),
+            }
+            for item in matched
+        ]
+        credentials.append(
+            {
+                "id": credential.get("id"),
+                "title": credential.get("title"),
+                "provider": credential.get("provider"),
+                "credential_type": credential.get("credential_type"),
+                "level": credential.get("level"),
+                "tracks": credential.get("tracks", []),
+                "exam_required": credential.get("exam_required"),
+                "prerequisites": credential.get("prerequisites"),
+                "duration": credential.get("duration"),
+                "duration_verified": credential.get("duration_verified"),
+                "modes": credential.get("modes", []),
+                "skills": credential.get("skills", []),
+                "sectors": credential.get("sectors", []),
+                "target_careers": credential.get("target_careers", []),
+                "fee_amount": credential.get("fee_amount"),
+                "fee_currency": credential.get("fee_currency"),
+                "fee_verified": credential.get("fee_verified"),
+                "is_free": credential.get("is_free"),
+                "price_note": credential.get("price_note"),
+                "official_fee_note": credential.get("official_fee_note"),
+                "eligibility": credential.get("eligibility"),
+                "source_url": credential.get("source_url"),
+                "source_name": credential.get("source_name"),
+                "last_verified": credential.get("last_verified"),
+                "notes": credential.get("notes", []),
+                "reason": _credential_reason(
+                    credential, matched, user_sectors, target_careers, budget_fit
+                ),
+                "budget_fit": budget_fit,
+                "matched_missing_skills": [item.get("skill") for item in matched],
+                "evidence": evidence,
+                "relevance_score": round(score, 2),
+            }
+        )
+
+    summary = {
+        "requested_budget": budget["amount"],
+        "currency": budget["currency"],
+        "band": budget["band"],
+        "period": budget["period"],
+        "course_preference": budget["course_preference"],
+        "mode": budget["mode"],
+        "max_course_fee": budget["max_course_fee"],
+        "profile_track": track,
+        "catalog_count": len(all_credentials),
+        "selected_count": len(credentials),
+        "free_count": sum(1 for item in credentials if item["budget_fit"] == "free"),
+        "within_budget_count": sum(
+            1 for item in credentials if item["budget_fit"] == "within_budget"
+        ),
+        "price_unverified_count": sum(
+            1 for item in credentials if item["budget_fit"] == "price_unverified"
+        ),
+        "assumption": (
+            "Only verified fees are compared with the budget; unverified credential fees "
+            "are labelled and never assumed to fit."
+        ),
+    }
+
+    notes: list[str] = []
+    if summary["price_unverified_count"]:
+        notes.append(
+            "Some credentials do not publish a verifiable India fee; their pricing is marked "
+            "as unverified and should be checked on the official provider page."
+        )
+    if not credentials:
+        notes.append(
+            "No official credential matched this profile, learner type, and budget; none was invented."
+        )
+
+    return {
+        "credentials": credentials,
+        "credential_summary": summary,
         "notes": notes,
     }

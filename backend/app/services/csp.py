@@ -102,6 +102,22 @@ def _observe(
 
 def check_eligibility(profile: ProfileRequest, career_name: str | None = None) -> dict[str, Any]:
     target = career_name or profile.target_career
+    from app.services.catalog import is_known_career
+    if not is_known_career(target):
+        return {
+            "career": target,
+            "eligible": False,
+            "hard_constraints_passed": True,
+            "violations": [],
+            "satisfied_requirements": [],
+            "missing_requirements": [],
+            "evidence": {},
+            "supported_by_dataset": False,
+            "notes": [
+                "This career is not in the current dataset-backed catalog, so eligibility cannot be verified from observed career records.",
+                "Your profile can be saved, but no dataset-based eligibility claim was generated for this custom career.",
+            ],
+        }
     career = get_career(target)
     observed_interest = dominant_interest(target)
     violations: list[dict[str, Any]] = []
@@ -255,6 +271,7 @@ def check_eligibility(profile: ProfileRequest, career_name: str | None = None) -
         "career": target,
         "eligible": hard_passed,
         "hard_constraints_passed": hard_passed,
+        "supported_by_dataset": True,
         "violations": violations,
         "satisfied_requirements": satisfied,
         "missing_requirements": missing,

@@ -260,6 +260,37 @@ export function courseDuration(course) {
   return 'Not verified';
 }
 
+export function credentialTypeLabel(value) {
+  const map = {
+    professional_certification: 'Professional certification',
+    course_completion: 'Course completion',
+    practical_credential: 'Practical credential',
+    free_learning: 'Free learning',
+  };
+  return map[value] || humanize(String(value || 'Credential'));
+}
+
+export function credentialPrice(credential) {
+  const value = asObject(credential);
+  if (value.fee_verified === true) {
+    if (value.is_free === true || finiteNumber(value.fee_amount) === 0) return 'Free';
+    return formatAmount(value.fee_amount, value.fee_currency) || textOr(value.price_note, 'Price unavailable');
+  }
+  return textOr(value.price_note, 'Check official provider pricing');
+}
+
+export function credentialDuration(credential) {
+  const value = asObject(credential);
+  if (value.duration_verified === true && hasText(value.duration)) return value.duration;
+  return null;
+}
+
+export function examRequiredText(value) {
+  if (value === true) return 'Yes';
+  if (value === false) return 'No';
+  return null;
+}
+
 export function budgetPeriod(period) {
   if (period === 'one_time') return 'one-time budget';
   if (period === 'monthly') return 'monthly budget';

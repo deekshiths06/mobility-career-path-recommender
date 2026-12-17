@@ -1,0 +1,166 @@
+﻿{
+  "default": {
+    "overview": "{career} preparation should be based on verified requirements when available; otherwise use role-specific fundamentals, practical evidence, and official eligibility checks.",
+    "core_skills": ["Communication", "Problem Solving", "Digital Literacy", "Domain Fundamentals", "Time Management"],
+    "tools_or_knowledge": ["Role-specific tools", "Industry terminology"],
+    "milestones": [
+      "Understand the role, responsibilities, and entry requirements for {career}.",
+      "Build foundational knowledge and core skills relevant to {career}.",
+      "Complete practical projects, internships, volunteering, or supervised practice where relevant.",
+      "Earn role-relevant certifications or formal qualifications when required.",
+      "Prepare a portfolio/resume and apply through official channels."
+    ],
+    "student_actions": ["Learn fundamentals through structured courses", "Build beginner projects or practice tasks", "Seek internships/volunteering/shadowing", "Prepare resume and interview basics"],
+    "employee_actions": ["Map transferable skills from current role", "Fill role-specific skill gaps", "Build portfolio/impact evidence", "Target role-aligned responsibilities or certifications"],
+    "projects": ["Complete a small practical project related to {career}", "Document outcomes in a portfolio or resume"],
+    "certifications": ["Choose a recognized certification only if it is relevant to {career}"],
+    "interview_prep": ["Learn common role responsibilities", "Prepare examples of relevant work", "Practice role-specific interview questions"],
+    "eligibility_notes": ["Requirements vary by country, employer, and regulator. Verify official requirements before applying."]
+  },
+  "domains": {
+    "software": {
+      "overview": "{career} typically requires programming fundamentals, software development practices, and project evidence.",
+      "core_skills": ["Programming", "Data Structures", "Version Control", "Debugging", "Problem Solving", "Communication"],
+      "tools_or_knowledge": ["Git/GitHub", "Databases", "APIs", "Testing", "Cloud basics"],
+      "milestones": ["Learn programming fundamentals", "Build core software engineering skills", "Create 2-4 projects and publish on GitHub", "Practice DSA/interview fundamentals as relevant", "Apply for internships/entry roles or transition projects"],
+      "student_actions": ["Build strong programming fundamentals", "Practice coding on HackerRank/LeetCode as relevant", "Create projects and GitHub portfolio", "Prepare for technical/coding interviews and internships"],
+      "employee_actions": ["Leverage existing domain knowledge", "Learn missing stack/tools", "Build production-style projects", "Prepare for system/role-specific interviews"],
+      "projects": ["Portfolio website", "CRUD/API project", "Role-specific capstone project"],
+      "certifications": ["AWS/GCP/Azure fundamentals (if relevant)", "Microsoft Learn role-based modules"],
+      "interview_prep": ["Data structures and algorithms (for software roles)", "Project walkthrough", "Behavioral/HR questions"]
+    },
+    "data_ai": {
+      "overview": "{career} typically requires statistics, programming, data handling, and applied machine learning or analytics practice.",
+      "core_skills": ["Python", "Statistics", "SQL", "Data Analysis", "Machine Learning", "Data Visualization", "Communication"],
+      "tools_or_knowledge": ["Pandas/NumPy", "Jupyter", "ML libraries", "Dashboards", "Experimentation"],
+      "milestones": ["Learn Python, SQL, and statistics", "Practice data cleaning and analysis", "Build ML/analytics projects with real datasets", "Learn model evaluation and deployment basics", "Prepare portfolio and role-specific interviews"],
+      "student_actions": ["Complete math/statistics basics", "Build projects using public datasets", "Do internships/research projects", "Practice SQL/coding and case interviews"],
+      "employee_actions": ["Use domain data experience", "Learn Python/SQL/ML tools", "Build business-relevant data projects", "Demonstrate measurable impact"],
+      "projects": ["Exploratory data analysis project", "Predictive ML model", "Dashboard/reporting project"],
+      "certifications": ["Google/AWS/Microsoft data or ML fundamentals (optional, relevant)"],
+      "interview_prep": ["SQL/case studies", "ML fundamentals", "Project and metrics explanation"]
+    },
+    "cybersecurity": {
+      "overview": "{career} typically requires networking, operating systems, security fundamentals, and hands-on practice in safe environments.",
+      "core_skills": ["Networking", "Linux/Windows basics", "Security Fundamentals", "Threat Analysis", "Problem Solving"],
+      "tools_or_knowledge": ["SIEM basics", "Vulnerability assessment", "Incident response", "Security policies"],
+      "milestones": ["Learn networking and OS fundamentals", "Study security concepts and common threats", "Practice in labs/CTFs safely", "Earn entry-level security certification if useful", "Build incident/lab portfolio and apply"],
+      "student_actions": ["Learn networking and Linux", "Practice labs/CTFs ethically", "Build security lab projects", "Prepare for SOC/security interviews"],
+      "employee_actions": ["Map IT/admin/network skills", "Learn security tooling and monitoring", "Document security improvements", "Target security operations or governance roles"],
+      "projects": ["Home lab", "Vulnerability assessment report (authorized)", "Incident response playbook"],
+      "certifications": ["CompTIA Security+ (if relevant)", "Cloud security fundamentals"],
+      "interview_prep": ["Networking/security fundamentals", "Scenario-based incident questions"]
+    },
+    "healthcare": {
+      "overview": "{career} typically requires formal education, practical clinical/lab training, ethics, and regulatory compliance.",
+      "core_skills": ["Domain Knowledge", "Patient/Client Care", "Communication", "Documentation", "Ethics", "Safety"],
+      "tools_or_knowledge": ["Clinical procedures", "Healthcare regulations", "Record keeping", "Basic life support as applicable"],
+      "milestones": ["Complete required formal education", "Gain supervised practical/clinical training", "Obtain required license/registration if applicable", "Develop patient care and documentation skills", "Apply through official institutions/hospitals/programs"],
+      "student_actions": ["Focus on required subjects and entrance/degree requirements", "Seek clinical/lab exposure", "Develop communication and ethics", "Prepare for internships/placements/licensing steps"],
+      "employee_actions": ["Use current healthcare experience", "Complete required bridge/upskilling programs", "Maintain compliance and certifications", "Document patient-care or operational impact"],
+      "projects": ["Case-study portfolio (de-identified)", "Community health project", "Quality improvement documentation"],
+      "certifications": ["Role-specific recognized certifications only; verify regulator requirements"],
+      "interview_prep": ["Clinical/scenario questions", "Ethics and communication", "Role-specific protocols"]
+    },
+    "finance": {
+      "overview": "{career} typically requires accounting/finance fundamentals, analytical skills, tools, and regulatory/compliance awareness.",
+      "core_skills": ["Accounting/Finance Fundamentals", "Excel", "Analysis", "Attention to Detail", "Communication", "Compliance"],
+      "tools_or_knowledge": ["Spreadsheets", "Financial statements", "Tax/regulatory basics", "Reporting"],
+      "milestones": ["Build finance/accounting fundamentals", "Learn tools (Excel/accounting software)", "Gain internship/practical exposure", "Complete required professional qualification if applicable", "Prepare for role-specific interviews"],
+      "student_actions": ["Strengthen accounting/quantitative basics", "Practice Excel and financial analysis", "Seek internships", "Prepare for aptitude and finance interviews"],
+      "employee_actions": ["Leverage business experience", "Upskill in target finance domain", "Earn relevant certification", "Build reporting/analysis portfolio"],
+      "projects": ["Financial analysis report", "Budget model", "Audit/compliance case study"],
+      "certifications": ["Role-relevant finance/accounting certifications; verify official bodies"],
+      "interview_prep": ["Accounting/finance fundamentals", "Excel/case questions", "Behavioral questions"]
+    },
+    "engineering": {
+      "overview": "{career} typically requires engineering fundamentals, math/science basics, design/problem-solving skills, and practical projects.",
+      "core_skills": ["Engineering Fundamentals", "Math/Physics basics", "Problem Solving", "Design Thinking", "Safety", "Communication"],
+      "tools_or_knowledge": ["CAD/simulation/tools as relevant", "Standards and safety", "Technical documentation"],
+      "milestones": ["Build core engineering fundamentals", "Learn domain tools/software", "Complete hands-on projects/labs", "Gain internship/industry exposure", "Prepare for technical interviews or higher studies"],
+      "student_actions": ["Strengthen core subjects", "Do labs/projects", "Join internships/competitions", "Build technical portfolio"],
+      "employee_actions": ["Map current technical skills", "Learn target-domain tools", "Take on cross-functional projects", "Pursue relevant certifications"],
+      "projects": ["Design project", "Lab/field project", "Process improvement case study"],
+      "certifications": ["Domain-specific tool/safety certifications where relevant"],
+      "interview_prep": ["Core engineering concepts", "Project/problem-solving examples"]
+    },
+    "aerospace": {
+      "overview": "{career} typically requires strong STEM fundamentals, aerospace-specific knowledge, physical/medical readiness where applicable, and verified eligibility for the exact program/employer.",
+      "core_skills": ["STEM Fundamentals", "Aerodynamics/Space Systems basics", "Problem Solving", "Teamwork", "Communication", "Discipline"],
+      "tools_or_knowledge": ["Aerospace systems", "Simulation/CAD as relevant", "Safety and operations", "Research methods"],
+      "milestones": ["Build strong STEM education", "Gain aerospace/aviation/research experience", "Develop fitness and teamwork (role-dependent)", "Meet program-specific eligibility requirements", "Apply through official organization channels"],
+      "student_actions": ["Focus on math/physics/engineering", "Join aerospace projects/clubs", "Seek internships/research", "Prepare for higher studies or technical roles"],
+      "employee_actions": ["Leverage engineering/aviation experience", "Acquire aerospace domain specialization", "Build mission-critical project evidence", "Track official program requirements"],
+      "projects": ["Aerospace design/simulation project", "Research project", "Robotics/avionics project"],
+      "certifications": ["Role-specific aviation/aerospace certifications only when relevant and verified"],
+      "interview_prep": ["Technical fundamentals", "Teamwork under pressure", "Role-specific scenario questions"],
+      "eligibility_notes": ["Astronaut and pilot roles have strict official medical, citizenship, education, and experience requirements. Always verify with the official agency/employer."]
+    },
+    "education": {
+      "overview": "{career} typically requires subject expertise, teaching/pedagogy skills, communication, and required teaching qualifications where applicable.",
+      "core_skills": ["Subject Knowledge", "Communication", "Lesson Planning", "Classroom Management", "Assessment", "Empathy"],
+      "tools_or_knowledge": ["Pedagogy", "Educational technology", "Curriculum design"],
+      "milestones": ["Build subject mastery", "Complete required teaching qualification where applicable", "Practice teaching/tutoring", "Develop classroom and assessment skills", "Apply to schools/institutions through official channels"],
+      "student_actions": ["Strengthen subject fundamentals", "Tutor or volunteer teach", "Learn digital teaching tools", "Prepare for teaching demos/interviews"],
+      "employee_actions": ["Use domain expertise", "Gain teaching certification if required", "Create lesson/demo materials", "Transition via training/adjunct roles"],
+      "projects": ["Lesson plan portfolio", "Tutoring/mentoring project", "Educational content project"],
+      "certifications": ["Teaching qualification/certification as required by local regulations"],
+      "interview_prep": ["Demo lesson", "Subject questions", "Classroom management scenarios"]
+    },
+    "law": {
+      "overview": "{career} typically requires formal legal education, research/writing skills, ethics, and licensing/bar requirements where applicable.",
+      "core_skills": ["Legal Reasoning", "Research", "Writing", "Communication", "Ethics", "Negotiation"],
+      "tools_or_knowledge": ["Legal research", "Case analysis", "Documentation"],
+      "milestones": ["Complete required law education", "Develop legal research and writing", "Gain internships/clerkships", "Meet licensing/bar requirements where applicable", "Prepare for legal interviews/practice"],
+      "student_actions": ["Focus on legal fundamentals", "Join moot court/legal aid", "Intern with legal offices", "Build writing/research samples"],
+      "employee_actions": ["Use compliance/domain experience", "Pursue required legal qualification", "Gain legal operations exposure", "Document relevant case/project work"],
+      "projects": ["Legal research memo", "Moot court/case brief", "Compliance documentation project"],
+      "certifications": ["Only regulator-recognized legal qualifications/certifications"],
+      "interview_prep": ["Case analysis", "Legal fundamentals", "Communication and ethics"]
+    },
+    "research": {
+      "overview": "{career} typically requires strong subject fundamentals, research methods, data/evidence handling, and academic or lab experience.",
+      "core_skills": ["Research Methods", "Critical Thinking", "Data Analysis", "Writing", "Domain Knowledge"],
+      "tools_or_knowledge": ["Lab/analysis tools", "Literature review", "Documentation"],
+      "milestones": ["Build strong subject fundamentals", "Learn research methods and tools", "Assist in research/projects", "Develop publications/reports/portfolio", "Pursue higher studies or research roles as needed"],
+      "student_actions": ["Take research-oriented coursework", "Assist faculty/labs", "Build research projects", "Prepare for MSc/PhD or research assistant roles"],
+      "employee_actions": ["Leverage industry R&D experience", "Upskill in research methods", "Document experiments/results", "Collaborate on applied research"],
+      "projects": ["Research paper/report", "Lab experiment/project", "Data analysis study"],
+      "certifications": ["Research/tool certifications only when relevant"],
+      "interview_prep": ["Explain research work", "Methodology and results", "Domain fundamentals"]
+    },
+    "business": {
+      "overview": "{career} typically requires business fundamentals, communication, analytical thinking, and role-specific tools/experience.",
+      "core_skills": ["Communication", "Problem Solving", "Stakeholder Management", "Analytics", "Planning"],
+      "tools_or_knowledge": ["Excel/Sheets", "Presentations", "Domain tools", "Project management basics"],
+      "milestones": ["Understand role responsibilities", "Build core business/role skills", "Gain practical experience or projects", "Learn relevant tools/certifications", "Prepare resume and interviews"],
+      "student_actions": ["Learn business fundamentals", "Do internships/live projects", "Build communication and Excel skills", "Prepare for aptitude/HR interviews"],
+      "employee_actions": ["Highlight transferable achievements", "Fill domain/tool gaps", "Lead cross-functional initiatives", "Target role-aligned certifications"],
+      "projects": ["Business case study", "Marketing/sales plan", "Operations improvement project"],
+      "certifications": ["Google/Microsoft/Salesforce/PM certifications as relevant"],
+      "interview_prep": ["Behavioral stories", "Case/business scenarios", "Role-specific tools"]
+    },
+    "design_media": {
+      "overview": "{career} typically requires creative skills, tool proficiency, portfolio work, and communication with stakeholders/audiences.",
+      "core_skills": ["Creativity", "Visual/Storytelling skills", "Communication", "Feedback handling", "Tool proficiency"],
+      "tools_or_knowledge": ["Design/editing tools", "Portfolio platform", "Brand/audience basics"],
+      "milestones": ["Learn fundamentals and tools", "Build portfolio projects", "Get feedback and iterate", "Gain freelance/internship/client experience", "Apply with portfolio"],
+      "student_actions": ["Practice daily and build portfolio", "Take design/media projects", "Seek internships/freelance gigs", "Prepare portfolio walkthrough"],
+      "employee_actions": ["Reposition transferable skills", "Build niche portfolio", "Learn modern tools", "Network and pitch work"],
+      "projects": ["Portfolio pieces", "Redesign/case study", "Real client/community project"],
+      "certifications": ["Tool certificates optional; portfolio matters more"],
+      "interview_prep": ["Portfolio walkthrough", "Design/storytelling rationale", "Collaboration scenarios"]
+    },
+    "government": {
+      "overview": "{career} typically requires eligibility compliance, exam/preparation discipline, physical/medical standards where applicable, and strong general awareness.",
+      "core_skills": ["General Awareness", "Reasoning", "Communication", "Discipline", "Role-specific knowledge"],
+      "tools_or_knowledge": ["Exam syllabus", "Current affairs", "Physical/medical standards if applicable"],
+      "milestones": ["Check official eligibility and syllabus", "Build core subject/preparation plan", "Practice mock tests/physical prep as required", "Complete application/documentation", "Prepare for interview/selection stages"],
+      "student_actions": ["Understand exam eligibility early", "Build fundamentals and current affairs", "Practice mock tests", "Develop communication/fitness as required"],
+      "employee_actions": ["Plan preparation alongside work", "Use domain experience where relevant", "Follow official notifications", "Prepare for transition and interviews"],
+      "projects": ["Mock test/practice plan", "Community leadership/volunteering (role-relevant)"],
+      "certifications": ["Only official/government-recognized requirements"],
+      "interview_prep": ["Current affairs", "Role motivation", "Situational judgment"]
+    }
+  }
+}

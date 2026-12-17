@@ -210,6 +210,38 @@ def get_user_by_id(user_id: int) -> dict[str, Any] | None:
         row = connection.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     return _row_to_user(row) if row else None
 
+def update_user_type(user_id: int, user_type: str) -> dict[str, Any] | None:
+    if user_type not in ("Student", "Employee"):
+        raise ValueError("Invalid user type.")
+    with connect() as connection:
+        with connection:
+            cursor = connection.execute(
+                "UPDATE users SET user_type = ? WHERE id = ?",
+                (user_type, user_id),
+            )
+            if cursor.rowcount == 0:
+                return None
+            row = connection.execute(
+                "SELECT profile_json, updated_at FROM user_profiles WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+            if row is not None:
+                try:
+                    profile = json.loads(row["profile_json"])
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    profile = None
+                if isinstance(profile, dict):
+                    profile["user_type"] = user_type
+                    if user_type == "Employee" and profile.get("current_academic_level") in (None, "", "Student"):
+                        profile["current_academic_level"] = "Working Professional"
+                    elif user_type == "Student" and profile.get("current_academic_level") == "Working Professional":
+                        profile["current_academic_level"] = "Student"
+                    connection.execute(
+                        "UPDATE user_profiles SET profile_json = ?, updated_at = ? WHERE user_id = ?",
+                        (json.dumps(profile), _utc_now(), user_id),
+                    )
+    return get_user_by_id(user_id)
+
 
 def create_user(full_name: str, email: str, password: str, user_type: str) -> dict[str, Any]:
     password_hash = hash_password(password)
@@ -286,6 +318,20 @@ def get_current_user(
     if user is None:
         raise InvalidTokenError("This account no longer exists. Please log in again.")
     return user
+
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
+) -> dict[str, Any] | None:
+    if credentials is None or not credentials.credentials:
+        return None
+    try:
+        payload = decode_access_token(credentials.credentials)
+        if is_token_revoked(payload["jti"]):
+            return None
+        return get_user_by_id(int(payload["sub"]))
+    except (AuthenticationError, InvalidTokenError, ValueError):
+        return None
 
 
 init_db()

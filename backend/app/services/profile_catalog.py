@@ -452,8 +452,16 @@ CAREER_LEVELS = ["Student / Entry level", "Junior", "Mid-level", "Senior", "Team
 MOBILITY_GOALS = ["Promotion", "Role transition", "Specialization", "Reskilling", "Industry change", "Higher education", "Entrepreneurship", "Return to work", "Other / Not listed"]
 GENDER_OPTIONS = ["Female", "Male", "Non-binary", "Prefer not to say"]
 LEARNING_MODES = ["Online", "Classroom", "Hybrid"]
-COURSE_PREFERENCES = ["Free courses", "Paid courses", "Both free and paid courses"]
-BUDGET_PERIODS = ["One-time learning budget", "Monthly learning budget", "Flexible / no fixed budget"]
+COURSE_PREFERENCES = ["Free courses only", "Paid courses only", "Both free and paid courses"]
+BUDGET_PERIODS = ["One-time", "Monthly", "Quarterly", "Half-yearly", "Yearly"]
+LEARNING_DURATIONS = [
+    "Less than 1 month",
+    "1–3 months",
+    "3–6 months",
+    "6–12 months",
+    "More than 1 year",
+    "Flexible / Self-paced",
+]
 BUDGET_BANDS = [
     "Free learning only (₹0)",
     "Below ₹1,000",
@@ -468,9 +476,153 @@ TECHNICAL_SKILLS = ["C++", "Data Analysis", "HTML/CSS", "Java", "JavaScript", "N
 SOFT_SKILLS = ["Communication", "Creativity", "Leadership", "Problem Solving", "Teamwork", "Time Management"]
 PROFESSIONAL_SKILLS = ["Project Management", "Client Management", "Documentation", "Leadership", "Marketing", "Negotiation", "Operations Management", "Presentation", "Research Methods", "Team Leadership"]
 LANGUAGES = ["English", "Hindi", "Kannada", "Marathi", "Tamil", "Telugu", "Bengali", "Gujarati", "Malayalam", "Odia", "Punjabi", "Urdu", "Assamese", "Konkani", "Sanskrit", "Other / Not listed"]
-CERTIFICATIONS = ["AWS", "Azure", "Data Science", "Full Stack Development", "GCP", "Machine Learning", "Python"]
+CERTIFICATIONS = [
+    "AWS",
+    "Azure",
+    "GCP",
+    "Data Science",
+    "Full Stack Development",
+    "Machine Learning",
+    "Python",
+    "CompTIA IT Fundamentals",
+    "CompTIA Security+",
+    "Google Analytics",
+    "Google Data Analytics",
+    "Salesforce Certified Administrator",
+    "SHRM-CP",
+    "HRCI aPHR",
+    "CFA Investment Foundations",
+    "PRINCE2",
+    "PMP",
+    "Professional Scrum Master I",
+    "ITIL",
+    "AHIMA Certification",
+    "HFMA Certification",
+]
 
-CAREER_SECTOR_MAP: dict[str, str] = {
+CAREER_CATALOG: list[dict[str, Any]] = [
+    {"label":"Software Engineer","sector_id":"information_technology","keywords":["software","developer","it","programming"]},
+    {"label":"Frontend Developer","sector_id":"information_technology","keywords":["web","ui","react","javascript"]},
+    {"label":"Backend Developer","sector_id":"information_technology","keywords":["api","server","database"]},
+    {"label":"Full Stack Developer","sector_id":"information_technology","keywords":["web","frontend","backend"]},
+    {"label":"Mobile App Developer","sector_id":"information_technology","keywords":["android","ios","flutter"]},
+    {"label":"Data Analyst","sector_id":"information_technology","keywords":["data","analytics","excel","sql"]},
+    {"label":"Data Scientist","sector_id":"information_technology","keywords":["data","machine learning","statistics"]},
+    {"label":"AI Engineer","sector_id":"information_technology","keywords":["artificial intelligence","ml","ai"]},
+    {"label":"Machine Learning Engineer","sector_id":"information_technology","keywords":["ml","model","python"]},
+    {"label":"Deep Learning Engineer","sector_id":"information_technology","keywords":["deep learning","neural network"]},
+    {"label":"AI Researcher","sector_id":"information_technology","keywords":["research","ai","ml"]},
+    {"label":"Cybersecurity Analyst","sector_id":"information_technology","keywords":["security","soc","cyber"]},
+    {"label":"Security Engineer","sector_id":"information_technology","keywords":["security","infosec","application security"]},
+    {"label":"Ethical Hacker","sector_id":"information_technology","keywords":["penetration testing","security"]},
+    {"label":"Cloud Engineer","sector_id":"information_technology","keywords":["aws","azure","cloud"]},
+    {"label":"DevOps Engineer","sector_id":"information_technology","keywords":["ci/cd","automation","cloud"]},
+    {"label":"Site Reliability Engineer","sector_id":"information_technology","keywords":["sre","reliability","operations"]},
+    {"label":"Network Engineer","sector_id":"telecommunications","keywords":["network","routing","switching"]},
+    {"label":"Database Administrator","sector_id":"information_technology","keywords":["database","sql","dba"]},
+    {"label":"QA Engineer","sector_id":"information_technology","keywords":["testing","quality assurance"]},
+    {"label":"Business Analyst","sector_id":"business_management","keywords":["requirements","analysis","business"]},
+    {"label":"Product Manager","sector_id":"business_management","keywords":["product","roadmap","strategy"]},
+    {"label":"Project Manager","sector_id":"business_management","keywords":["project","planning","delivery"]},
+    {"label":"UI/UX Designer","sector_id":"arts_design","keywords":["design","user experience","figma"]},
+    {"label":"Product Designer","sector_id":"arts_design","keywords":["design","product","ux"]},
+    {"label":"Graphic Designer","sector_id":"arts_design","keywords":["visual","branding","design"]},
+
+    {"label":"Aerospace Engineer","sector_id":"aerospace","keywords":["aircraft","space","aeronautical"]},
+    {"label":"Aeronautical Engineer","sector_id":"aerospace","keywords":["aircraft","aerodynamics"]},
+    {"label":"Avionics Engineer","sector_id":"aerospace","keywords":["avionics","aircraft electronics"]},
+    {"label":"Aircraft Maintenance Engineer","sector_id":"aerospace","keywords":["maintenance","aircraft"]},
+
+    {"label":"Mechanical Engineer","sector_id":"engineering_core","keywords":["mechanical","manufacturing","design"]},
+    {"label":"Automobile Engineer","sector_id":"automobile","keywords":["automotive","vehicle"]},
+    {"label":"Civil Engineer","sector_id":"construction","keywords":["construction","structure","civil"]},
+    {"label":"Electrical Engineer","sector_id":"energy_power","keywords":["electrical","power","circuits"]},
+    {"label":"Electronics Engineer","sector_id":"engineering_core","keywords":["electronics","embedded"]},
+    {"label":"Chemical Engineer","sector_id":"engineering_core","keywords":["chemical","process"]},
+    {"label":"Industrial Engineer","sector_id":"manufacturing","keywords":["process","operations","manufacturing"]},
+    {"label":"Mechatronics Engineer","sector_id":"engineering_core","keywords":["robotics","mechanical","electronics"]},
+    {"label":"Robotics Engineer","sector_id":"engineering_core","keywords":["robotics","automation"]},
+
+    {"label":"Doctor","sector_id":"healthcare","keywords":["physician","medicine","mbbs"]},
+    {"label":"Nurse","sector_id":"healthcare","keywords":["nursing","patient care"]},
+    {"label":"Pharmacist","sector_id":"pharmacy","keywords":["pharmacy","medication"]},
+    {"label":"Medical Laboratory Technician","sector_id":"healthcare","keywords":["lab","diagnostics"]},
+    {"label":"Physiotherapist","sector_id":"healthcare","keywords":["rehab","therapy"]},
+    {"label":"Public Health Specialist","sector_id":"healthcare","keywords":["public health","community health"]},
+    {"label":"Healthcare Administrator","sector_id":"healthcare","keywords":["hospital management","healthcare"]},
+    {"label":"Biotechnologist","sector_id":"biotechnology","keywords":["biotech","lab","research"]},
+    {"label":"Clinical Research Associate","sector_id":"research_development","keywords":["clinical","research"]},
+
+    {"label":"Accountant","sector_id":"commerce_accounting","keywords":["accounting","finance","tax"]},
+    {"label":"Financial Analyst","sector_id":"banking_finance","keywords":["finance","analysis","investment"]},
+    {"label":"Bank Officer","sector_id":"banking_finance","keywords":["banking","finance"]},
+    {"label":"Investment Banker","sector_id":"banking_finance","keywords":["investment","banking"]},
+    {"label":"Auditor","sector_id":"commerce_accounting","keywords":["audit","compliance"]},
+    {"label":"Chartered Accountant","sector_id":"commerce_accounting","keywords":["ca","accounting","tax"]},
+
+    {"label":"Business Manager","sector_id":"business_management","keywords":["management","business"]},
+    {"label":"Operations Manager","sector_id":"business_management","keywords":["operations","management"]},
+    {"label":"HR Manager","sector_id":"business_management","keywords":["human resources","hr"]},
+    {"label":"Marketing Manager","sector_id":"business_management","keywords":["marketing","brand"]},
+    {"label":"Digital Marketing Specialist","sector_id":"retail_ecommerce","keywords":["digital marketing","seo","social media"]},
+    {"label":"SEO Analyst","sector_id":"retail_ecommerce","keywords":["seo","search"]},
+    {"label":"Sales Manager","sector_id":"business_management","keywords":["sales","business development"]},
+    {"label":"Entrepreneur","sector_id":"entrepreneurship","keywords":["startup","founder","business"]},
+
+    {"label":"Lawyer","sector_id":"law","keywords":["legal","advocate","law"]},
+    {"label":"Legal Advisor","sector_id":"law","keywords":["legal","compliance"]},
+    {"label":"Teacher","sector_id":"education","keywords":["teaching","education","school"]},
+    {"label":"Professor","sector_id":"education","keywords":["higher education","lecturer"]},
+    {"label":"Counsellor","sector_id":"education","keywords":["guidance","counselling"]},
+    {"label":"Research Scientist","sector_id":"research_development","keywords":["research","science"]},
+    {"label":"Scientist","sector_id":"research_development","keywords":["research","lab"]},
+
+    {"label":"Architect","sector_id":"construction","keywords":["architecture","design","building"]},
+    {"label":"Interior Designer","sector_id":"arts_design","keywords":["interior","design"]},
+    {"label":"Journalist","sector_id":"media","keywords":["media","news","reporting"]},
+    {"label":"Content Writer","sector_id":"media","keywords":["writing","content"]},
+    {"label":"Animator","sector_id":"arts_design","keywords":["animation","motion"]},
+    {"label":"Video Editor","sector_id":"media","keywords":["video","editing"]},
+
+    {"label":"Government Officer","sector_id":"government","keywords":["public service","government","administration"]},
+    {"label":"Civil Services Officer","sector_id":"government","keywords":["upsc","civil services"]},
+    {"label":"Police Officer","sector_id":"defence_security","keywords":["police","law enforcement"]},
+    {"label":"Defence Officer","sector_id":"defence_security","keywords":["defence","armed forces"]},
+
+    {"label":"Hotel Manager","sector_id":"hospitality","keywords":["hotel","hospitality"]},
+    {"label":"Chef","sector_id":"hospitality","keywords":["culinary","kitchen"]},
+    {"label":"Travel Consultant","sector_id":"hospitality","keywords":["travel","tourism"]},
+
+    {"label":"Supply Chain Manager","sector_id":"logistics","keywords":["supply chain","logistics"]},
+    {"label":"Logistics Coordinator","sector_id":"logistics","keywords":["logistics","transport"]},
+    {"label":"Pilot","sector_id":"transportation_aviation","keywords":["aviation","flight"]},
+    {"label":"Astronaut","sector_id":"aerospace","keywords":["space","nasa","isro","astronaut"]},
+    {"label":"Space Scientist","sector_id":"aerospace","keywords":["space","research"]},
+    {"label":"Robotics Engineer","sector_id":"engineering_core","keywords":["robotics","automation"]},
+    {"label":"Doctor","sector_id":"healthcare","keywords":["physician","medicine","mbbs"]},
+    {"label":"Research Scientist","sector_id":"research_development","keywords":["research","science"]},
+    {"label":"Chartered Accountant","sector_id":"commerce_accounting","keywords":["ca","accounting","tax"]},
+    {"label":"Lawyer","sector_id":"law","keywords":["legal","advocate","law"]},
+    {"label":"Architect","sector_id":"construction","keywords":["architecture","design","building"]},
+    {"label":"Teacher","sector_id":"education","keywords":["teaching","education","school"]},
+    {"label":"Product Manager","sector_id":"business_management","keywords":["product","roadmap","strategy"]},
+    {"label":"Entrepreneur","sector_id":"entrepreneurship","keywords":["startup","founder","business"]},
+    {"label":"Environmental Scientist","sector_id":"environment","keywords":["environment","sustainability"]},
+    {"label":"Airport Operations Manager","sector_id":"transportation_aviation","keywords":["airport","aviation"]},
+
+    {"label":"Agricultural Officer","sector_id":"agriculture","keywords":["agriculture","farming"]},
+    {"label":"Food Technologist","sector_id":"food_processing","keywords":["food","processing"]},
+    {"label":"Environmental Scientist","sector_id":"environment","keywords":["environment","sustainability"]},
+    {"label":"Social Worker","sector_id":"social_work","keywords":["social work","community"]},
+    {"label":"Psychologist","sector_id":"healthcare","keywords":["psychology","mental health"]},
+    {"label":"Data Engineer","sector_id":"information_technology","keywords":["data pipelines","etl"]},
+    {"label":"Blockchain Developer","sector_id":"information_technology","keywords":["blockchain","web3"]},
+    {"label":"Game Developer","sector_id":"information_technology","keywords":["games","unity"]},
+    {"label":"Technical Writer","sector_id":"media","keywords":["documentation","writing"]},
+]
+CAREER_SECTOR_MAP: dict[str, str] = {item["label"]: item["sector_id"] for item in CAREER_CATALOG}
+# Keep dataset careers mapped too
+CAREER_SECTOR_MAP.update({
     "AI Researcher": "information_technology",
     "Backend Developer": "information_technology",
     "Business Analyst": "business_management",
@@ -493,7 +645,8 @@ CAREER_SECTOR_MAP: dict[str, str] = {
     "Security Engineer": "information_technology",
     "Software Engineer": "information_technology",
     "UI/UX Designer": "arts_design",
-}
+})
+
 
 
 def sector_by_id(sector_id: str | None) -> dict[str, Any] | None:
@@ -514,17 +667,59 @@ def sector_for_career(career: str) -> str | None:
     return CAREER_SECTOR_MAP.get(career)
 
 
+def _career_catalog_items() -> list[dict[str, Any]]:
+    dataset = set(career_names())
+    items: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in CAREER_CATALOG:
+        label = str(item["label"]).strip()
+        key = label.casefold()
+        if not label or key in seen:
+            continue
+        seen.add(key)
+        sector = sector_by_id(item.get("sector_id"))
+        items.append({
+            "label": label,
+            "value": label,
+            "sector_id": item.get("sector_id"),
+            "sector": sector["label"] if sector else "Other / Interdisciplinary",
+            "keywords": list(item.get("keywords", [])),
+            "dataset_backed": label in dataset,
+        })
+    # ensure all dataset careers appear even if not in curated catalog
+    for name in career_names():
+        key = name.casefold()
+        if key in seen:
+            continue
+        sector_id = CAREER_SECTOR_MAP.get(name)
+        sector = sector_by_id(sector_id)
+        items.append({
+            "label": name,
+            "value": name,
+            "sector_id": sector_id,
+            "sector": sector["label"] if sector else "Other / Interdisciplinary",
+            "keywords": [],
+            "dataset_backed": True,
+        })
+    items.sort(key=lambda x: (str(x["sector"]).casefold(), str(x["label"]).casefold()))
+    return items
+
+
 def profile_options() -> dict[str, Any]:
     dataset_careers = career_names()
+    catalog_items = _career_catalog_items()
     sector_careers: dict[str, dict[str, Any]] = {}
     for sector in SECTORS:
-        mapped = [career for career, sector_id in CAREER_SECTOR_MAP.items() if sector_id == sector["id"]]
+        mapped_catalog = [item["label"] for item in catalog_items if item["sector_id"] == sector["id"]]
+        mapped_dataset = [career for career in dataset_careers if CAREER_SECTOR_MAP.get(career) == sector["id"]]
+        suggested = list(dict.fromkeys([*mapped_catalog, *sector["roles"]]))
         sector_careers[sector["id"]] = {
-            "dataset_careers": [career for career in dataset_careers if career in mapped],
-            "suggested_roles": sector["roles"],
+            "catalog_careers": mapped_catalog,
+            "dataset_careers": mapped_dataset,
+            "suggested_roles": suggested,
             "note": (
-                "Dataset careers are the only target careers the recommendation engine can analyse. "
-                "Suggested roles and typed entries are user interests, not supported dataset careers."
+                "All listed careers can be selected. Dataset-backed careers get full skill-gap/pathway analysis; "
+                "other listed roles and custom typed entries are user interests/targets and are handled honestly when analysis is unavailable."
             ),
         }
     return {
@@ -532,10 +727,12 @@ def profile_options() -> dict[str, Any]:
         "sector_aliases": SECTOR_ALIASES,
         "dataset_interests_by_sector": {sector["id"]: sector["dataset_interests"] for sector in SECTORS},
         "sector_careers": sector_careers,
+        "career_catalog": catalog_items,
         "career_sources": {
             "dataset_careers": dataset_careers,
-            "suggested_roles": "Sector-specific role suggestions; not dataset-backed careers.",
-            "custom_entries": "Typed sector and career interests are saved as user-entered interests.",
+            "catalog_careers": [item["label"] for item in catalog_items],
+            "suggested_roles": "Sector-specific role suggestions; selectable as career targets.",
+            "custom_entries": "Typed custom career targets are saved as user-entered targets.",
         },
         "education_levels": EDUCATION_LEVELS,
         "degree_types": DEGREE_TYPES,
@@ -556,10 +753,12 @@ def profile_options() -> dict[str, Any]:
         "course_preferences": COURSE_PREFERENCES,
         "budget_periods": BUDGET_PERIODS,
         "budget_bands": BUDGET_BANDS,
-        "careers": dataset_careers,
+        "learning_durations": LEARNING_DURATIONS,
+        "careers": [item["label"] for item in catalog_items],
+        "dataset_careers": dataset_careers,
         "notes": [
-            "The catalog covers 36 Indian sector categories and keeps older labels as aliases for saved profiles.",
-            "Target careers are populated from the existing dataset-backed catalog where available.",
-            "Suggested roles and custom entries are never presented as verified dataset careers.",
+            "The career catalog includes cross-domain careers for all major education and industry backgrounds.",
+            "Target Career is not restricted by selected sector or education stream; sector is used as a preference.",
+            "Dataset-backed careers receive full eligibility/skill-gap/pathway analysis. Other selected careers are saved honestly without fabricated requirements.",
         ],
     }

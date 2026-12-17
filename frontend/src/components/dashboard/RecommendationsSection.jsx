@@ -5,7 +5,10 @@ import { EmptyNote, Pill, SectionHeader } from './Shared';
 export default function RecommendationsSection({ recommendation, busy, onRefresh }) {
   const explanation = asObject(recommendation.explanation);
   const skillGap = asObject(recommendation.skill_gap);
-  const eligible = recommendation.eligible === true || asObject(recommendation.eligibility).eligible === true;
+  const eligObj = asObject(recommendation.eligibility);
+  const eligibleRaw = recommendation.eligible ?? eligObj.eligible;
+  const eligible = eligibleRaw === true;
+  const guidanceMode = recommendation.guidance_mode || (recommendation.supported_by_dataset === false ? 'general_framework' : null);
   const matches = asArray(explanation.requirements_met).filter(Boolean).slice(0, 5);
   const checks = asArray(explanation.requirements_to_check).filter(Boolean).slice(0, 5);
   const skills = asArray(explanation.skills_to_improve).filter(Boolean).slice(0, 8);
@@ -28,7 +31,8 @@ export default function RecommendationsSection({ recommendation, busy, onRefresh
       <div className="db-section-grid db-section-grid-2">
         <section className="db-card db-card-feature">
           <div className="db-card-body db-feature-body">
-            <Pill tone={eligible ? 'success' : 'warning'}>{eligible ? 'Meets core checks' : 'Needs review'}</Pill>
+            <Pill tone={eligibleRaw === null ? 'blue' : (eligible ? 'success' : 'warning')}>{eligibleRaw === null ? 'Estimated guidance' : (eligible ? 'Meets core checks' : 'Needs review')}</Pill>
+            {guidanceMode && <Pill tone="warning">General preparation plan</Pill>}
             <h2>{textOr(recommendation.career, 'Target career')}</h2>
             <p className="db-feature-copy">
               {textOr(
@@ -50,7 +54,7 @@ export default function RecommendationsSection({ recommendation, busy, onRefresh
               <span className="db-card-icon"><Icon name="shield-check" size={19} /></span>
               <div>
                 <p className="db-eyebrow">Fit checks</p>
-                <h2>Requirements overview</h2>
+                <h2>{guidanceMode ? 'Requirements to verify' : 'Requirements overview'}</h2>
               </div>
             </div>
           </header>

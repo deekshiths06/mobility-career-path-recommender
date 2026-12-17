@@ -54,6 +54,21 @@ def test_unknown_career_returns_structured_error() -> None:
     assert response.json()["error"] == "career_not_found"
 
 
+def test_profile_options_include_comprehensive_career_catalog() -> None:
+    response = client.get("/api/v1/profile-options")
+
+    assert response.status_code == 200
+    body = response.json()
+    careers = body["careers"]
+    assert "Security Engineer" in careers
+    assert "Aerospace Engineer" in careers
+    assert "Teacher" in careers
+    assert "Accountant" in careers
+    assert "Government Officer" in careers
+    assert len(careers) >= 50
+    assert any(item["label"] == "Aerospace Engineer" for item in body["career_catalog"])
+
+
 def test_validation_error_identifies_the_field(profile_payload: dict) -> None:
     payload = {**profile_payload, "desired_location": "unknown field"}
 

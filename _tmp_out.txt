@@ -1,0 +1,11 @@
+BUDGET_BANDS = BUDGET_BANDS = (
+    "Free learning only (₹0)
+
+LEARNING_DURATIONS = LEARNING_DURATIONS = (
+    "Less than 1 month",
+    "1–3 months",
+    "3–6 months",
+    "6–12 months",
+    "More than 1 year",
+    "Flexible / Self-paced",
+)

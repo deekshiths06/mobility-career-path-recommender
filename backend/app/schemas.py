@@ -18,30 +18,7 @@ WorkType = str
 PastExperience = str
 Achievement = str
 SkillGained = str
-CareerPath = Literal[
-    "AI Researcher",
-    "Backend Developer",
-    "Business Analyst",
-    "Business Manager",
-    "Cybersecurity Analyst",
-    "Data Analyst",
-    "Data Scientist",
-    "Deep Learning Engineer",
-    "Digital Marketing Specialist",
-    "Ethical Hacker",
-    "Frontend Developer",
-    "Full Stack Developer",
-    "Graphic Designer",
-    "Machine Learning Engineer",
-    "Marketing Executive",
-    "Operations Manager",
-    "Product Designer",
-    "Project Manager",
-    "SEO Analyst",
-    "Security Engineer",
-    "Software Engineer",
-    "UI/UX Designer",
-]
+CareerPath = str
 
 BUDGET_BANDS = (
     "Free learning only (₹0)",
@@ -54,7 +31,28 @@ BUDGET_BANDS = (
     "Custom budget",
 )
 
+BUDGET_PERIODS = (
+    "One-time",
+    "Monthly",
+    "Quarterly",
+    "Half-yearly",
+    "Yearly",
+)
 
+COURSE_PREFERENCES = (
+    "Free courses only",
+    "Paid courses only",
+    "Both free and paid courses",
+)
+
+LEARNING_DURATIONS = (
+    "Less than 1 month",
+    "1–3 months",
+    "3–6 months",
+    "6–12 months",
+    "More than 1 year",
+    "Flexible / Self-paced",
+)
 def _normalize_items(value: object) -> list[str]:
     if value is None:
         return []
@@ -70,8 +68,8 @@ class LearningBudget(BaseModel):
     band: str = BUDGET_BANDS[0]
     amount: float | None = 0.0
     currency: str = "INR"
-    period: str = "one_time"
-    course_preference: str = "both"
+    period: str = "One-time"
+    course_preference: str = "Both free and paid courses"
     mode: str = "online"
     custom_amount: float | None = None
     preferred_duration: str | None = None
@@ -79,8 +77,124 @@ class LearningBudget(BaseModel):
     @field_validator("band")
     @classmethod
     def validate_band(cls, value: str) -> str:
-        if value not in BUDGET_BANDS:
+        text = str(value).strip()
+        # tolerate legacy/garbled encodings from older saved profiles
+        compact = "".join(ch.lower() for ch in text if ch.isalnum())
+        legacy = {
+            "freelearningonly0": "Free learning only (₹0)",
+            "below1000": "Below ₹1,000",
+            "10005000": "₹1,000–₹5,000",
+            "500010000": "₹5,000–₹10,000",
+            "1000025000": "₹10,000–₹25,000",
+            "2500050000": "₹25,000–₹50,000",
+            "above50000": "Above ₹50,000",
+            "custombudget": "Custom budget",
+        }
+        if compact in legacy:
+            return legacy[compact]
+        if text not in BUDGET_BANDS:
             raise ValueError(f"Choose one of: {', '.join(BUDGET_BANDS)}")
+        return text
+
+    @field_validator("period", mode="before")
+    @classmethod
+    def normalize_period(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        text = value.strip()
+        if not text:
+            return "One-time"
+        lowered = text.casefold()
+        mapping = {
+            "one_time": "One-time", "one-time": "One-time", "one time": "One-time", "one-time learning budget": "One-time",
+            "monthly": "Monthly", "monthly learning budget": "Monthly",
+            "quarterly": "Quarterly", "half-yearly": "Half-yearly", "half yearly": "Half-yearly",
+            "yearly": "Yearly", "annual": "Yearly", "annually": "Yearly",
+            "flexible": "One-time", "flexible / no fixed budget": "One-time",
+        }
+        return mapping.get(lowered, text)
+
+    @field_validator("period")
+    @classmethod
+    def validate_period(cls, value: str) -> str:
+        if value not in BUDGET_PERIODS:
+            raise ValueError(f"Choose one of: {', '.join(BUDGET_PERIODS)}")
+        return value
+
+    @field_validator("course_preference", mode="before")
+    @classmethod
+    def normalize_course_preference(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        text = value.strip()
+        if not text:
+            return "Both free and paid courses"
+        lowered = text.casefold()
+        mapping = {
+            "free": "Free courses only", "free courses": "Free courses only", "free courses only": "Free courses only",
+            "paid": "Paid courses only", "paid courses": "Paid courses only", "paid courses only": "Paid courses only",
+            "both": "Both free and paid courses", "both free and paid courses": "Both free and paid courses",
+        }
+        return mapping.get(lowered, text)
+
+    @field_validator("course_preference")
+    @classmethod
+    def validate_course_preference(cls, value: str) -> str:
+        if value not in COURSE_PREFERENCES:
+            raise ValueError(f"Choose one of: {', '.join(COURSE_PREFERENCES)}")
+        return value
+
+    @field_validator("preferred_duration", mode="before")
+    @classmethod
+    def normalize_preferred_duration(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        text = value.strip()
+        if not text:
+            return None
+        lowered = text.casefold().replace("\u2013", "-").replace("\u2014", "-").replace("\u2212", "-")
+        # normalize common mojibake / dash variants by collapsing to ascii-ish tokens
+        compact = "-".join(lowered.replace("/", " ").replace("\u00e2", " ").replace("\u20ac", " ").replace("\u201c", " ").replace("\u201d", " ").replace("?", " ").split())
+        # keep only simple chars for mapping
+        simple = "".join(ch if (ch.isalnum() or ch in "- ") else " " for ch in compact)
+        simple = "-".join(simple.split())
+        mapping = {
+            "less-than-1-month": "Less than 1 month",
+            "1-3-months": "1-3 months",
+            "3-6-months": "3-6 months",
+            "6-12-months": "6-12 months",
+            "more-than-12-months": "More than 1 year",
+            "more-than-1-year": "More than 1 year",
+            "flexible-self-paced": "Flexible / Self-paced",
+            "self-paced": "Flexible / Self-paced",
+        }
+        canonical = {
+            "less than 1 month": "Less than 1 month",
+            "flexible / self-paced": "Flexible / Self-paced",
+        }
+        if simple in mapping:
+            # return the canonical label used by this codebase's constants (may be mojibake in file)
+            target = mapping[simple]
+            # map to actual constant value present in LEARNING_DURATIONS when possible
+            for opt in LEARNING_DURATIONS:
+                norm = "-".join("".join(ch if (ch.isalnum() or ch in "- ") else " " for ch in opt.casefold().replace("\u2013","-").replace("\u2014","-").replace("\u2212","-")).split())
+                if norm == simple or opt.casefold() == target.casefold():
+                    return opt
+            return target
+        # direct match against existing options (handles mojibake stored values)
+        for opt in LEARNING_DURATIONS:
+            norm = "-".join("".join(ch if (ch.isalnum() or ch in "- ") else " " for ch in opt.casefold().replace("\u2013","-").replace("\u2014","-").replace("\u2212","-")).split())
+            if norm == simple:
+                return opt
+        return canonical.get(lowered, text)
+
+    @field_validator("preferred_duration")
+    @classmethod
+    def validate_preferred_duration(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if value not in LEARNING_DURATIONS:
+            raise ValueError(f"Choose one of: {', '.join(LEARNING_DURATIONS)}")
         return value
 
     @field_validator("amount", "custom_amount", mode="before")
@@ -217,8 +331,8 @@ class ProfileRequest(BaseModel):
     job_internship_preference: str | None = None
     short_term_goal: str | None = None
     long_term_goal: str | None = None
-    target_career: CareerPath
-    custom_target_career: str | None = None
+    target_career: str = Field(min_length=1, max_length=120)
+    custom_target_career: str | None = Field(default=None, max_length=120)
 
     learning_budget: LearningBudget = Field(default_factory=LearningBudget)
 
@@ -273,8 +387,11 @@ class ProfileRequest(BaseModel):
             self.current_academic_level = "Working Professional"
         elif self.user_type == "Student" and self.current_academic_level == "Working Professional":
             self.current_academic_level = "Student"
-        if self.custom_target_career and not self.target_career:
-            raise ValueError("Choose the closest catalog career for analysis.")
+        if not self.target_career or not str(self.target_career).strip():
+            raise ValueError("Select a target career.")
+        self.target_career = str(self.target_career).strip()
+        if self.custom_target_career is not None:
+            self.custom_target_career = str(self.custom_target_career).strip() or None
         return self
 
 
@@ -326,6 +443,11 @@ class UserResponse(BaseModel):
     user_type: UserType
     created_at: str
 
+class UserTypeUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_type: UserType
+
 
 class TokenResponse(BaseModel):
     access_token: str
@@ -371,6 +493,8 @@ class MetadataResponse(BaseModel):
 class CareersResponse(BaseModel):
     careers: list[str]
     source_dataset: str
+    dataset_careers: list[str] = Field(default_factory=list)
+    career_catalog: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class CareerDetailResponse(BaseModel):
@@ -405,6 +529,7 @@ class ProfileOptionsResponse(BaseModel):
     dataset_interests_by_sector: dict[str, list[str]] = Field(default_factory=dict)
     sector_careers: dict[str, dict[str, Any]] = Field(default_factory=dict)
     career_sources: dict[str, Any] = Field(default_factory=dict)
+    career_catalog: list[dict[str, Any]] = Field(default_factory=list)
     technical_skills: list[str]
     soft_skills: list[str]
     professional_skills: list[str] = Field(default_factory=list)
@@ -419,7 +544,9 @@ class ProfileOptionsResponse(BaseModel):
     course_preferences: list[str]
     budget_periods: list[str]
     budget_bands: list[str]
+    learning_durations: list[str] = Field(default_factory=list)
     careers: list[str]
+    dataset_careers: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
 
 
@@ -435,7 +562,7 @@ class LocationResponse(BaseModel):
 
 class EligibilityResponse(BaseModel):
     career: str
-    eligible: bool
+    eligible: bool | None = None
     hard_constraints_passed: bool
     violations: list[dict[str, object]] = Field(default_factory=list)
     satisfied_requirements: list[dict[str, object]] = Field(default_factory=list)
@@ -480,6 +607,8 @@ class LearningResponse(BaseModel):
     career: str
     courses: list[dict[str, object]] = Field(default_factory=list)
     certifications: list[dict[str, object]] = Field(default_factory=list)
+    credentials: list[dict[str, object]] = Field(default_factory=list)
+    credential_summary: dict[str, object] = Field(default_factory=dict)
     budget_summary: dict[str, object] = Field(default_factory=dict)
     sources: dict[str, object] = Field(default_factory=dict)
     last_verified: str | None = None
@@ -488,7 +617,8 @@ class LearningResponse(BaseModel):
 
 class RecommendationResponse(BaseModel):
     career: str
-    eligible: bool
+    eligible: bool | None = None
+    supported_by_dataset: bool = True
     recommendation_basis: str
     explanation: dict[str, Any] = Field(default_factory=dict)
     target_career_requested: str | None = None
@@ -501,3 +631,43 @@ class RecommendationResponse(BaseModel):
     auxiliary_model: dict[str, object] = Field(default_factory=dict)
     data_sources: dict[str, object] = Field(default_factory=dict)
     notes: list[str] = Field(default_factory=list)
+
+
+class ChatMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("content", mode="before")
+    @classmethod
+    def normalize_content(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        cleaned = value.strip()
+        if "\x00" in cleaned:
+            raise ValueError("Message contains invalid characters.")
+        return cleaned
+
+
+class ChatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message: str = Field(min_length=1, max_length=4000)
+    history: list[ChatMessage] = Field(default_factory=list, max_length=12)
+    include_career_context: bool = False
+
+    @field_validator("message", mode="before")
+    @classmethod
+    def normalize_message(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        cleaned = value.strip()
+        if "\x00" in cleaned:
+            raise ValueError("Message contains invalid characters.")
+        return cleaned
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    model: str

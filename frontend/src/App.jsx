@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import AppLayout from './components/AppLayout';
 import AuthProvider from './components/AuthProvider';
+import ChatWidget from './components/ChatWidget';
 import ErrorBoundary from './components/ErrorBoundary';
 import GuestRoute from './components/GuestRoute';
 import Layout from './components/Layout';
@@ -50,6 +51,9 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+        </ErrorBoundary>
+        <ErrorBoundary>
+          <ChatWidget />
         </ErrorBoundary>
       </AuthProvider>
     </BrowserRouter>

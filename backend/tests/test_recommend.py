@@ -32,3 +32,18 @@ def test_career_detail_route_uses_catalog() -> None:
 
     assert response.status_code == 200
     assert response.json()["dominant_interest"] == "Data Science"
+
+
+def test_custom_career_returns_honest_unsupported_response(profile_payload: dict) -> None:
+    payload = {**profile_payload, "target_career": "Aerospace Engineer", "custom_target_career": "Aerospace Engineer"}
+    response = client.post("/api/v1/recommend", json=payload)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["career"] == "Aerospace Engineer"
+    assert body["supported_by_dataset"] is False
+    assert body["eligibility"]["supported_by_dataset"] is False
+    assert body["skill_gap"]["requirements"] != []
+    assert body["learning"]["courses"] is not None
+    assert body["pathway"]["stages"]
+    assert body["recommendation_basis"].startswith("General career framework")

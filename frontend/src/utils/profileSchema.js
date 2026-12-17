@@ -134,20 +134,29 @@ function booleanOrEmpty(value) {
 }
 
 function budgetPeriodLabel(value) {
-  const text = asText(value).toLowerCase();
+  const text = asText(value).trim();
   if (!text) return '';
-  if (text.includes('month')) return BUDGET_PERIODS[1];
-  if (text.includes('flexible') || text.includes('no fixed')) return BUDGET_PERIODS[2];
-  if (text.includes('one') || text === 'one_time') return BUDGET_PERIODS[0];
-  return asText(value);
+  const lowered = text.toLowerCase();
+  const mapping = {
+    one_time: 'One-time', 'one-time': 'One-time', 'one time': 'One-time', 'one-time learning budget': 'One-time',
+    monthly: 'Monthly', 'monthly learning budget': 'Monthly',
+    quarterly: 'Quarterly',
+    'half-yearly': 'Half-yearly', 'half yearly': 'Half-yearly', half_yearly: 'Half-yearly',
+    yearly: 'Yearly', annual: 'Yearly', annually: 'Yearly',
+    flexible: '', 'flexible / no fixed budget': '',
+  };
+  if (Object.prototype.hasOwnProperty.call(mapping, lowered)) return mapping[lowered];
+  return BUDGET_PERIODS.includes(text) ? text : text;
 }
 
 function coursePreferenceLabel(value) {
-  const text = asText(value).toLowerCase();
+  const text = asText(value).trim();
   if (!text) return '';
-  if (text === 'free' || text.startsWith('free ')) return COURSE_PREFERENCES[0];
-  if (text === 'paid' || text.startsWith('paid ')) return COURSE_PREFERENCES[1];
-  return COURSE_PREFERENCES[2];
+  const lowered = text.toLowerCase();
+  if (lowered === 'free' || lowered === 'free courses' || lowered === 'free courses only') return COURSE_PREFERENCES[0];
+  if (lowered === 'paid' || lowered === 'paid courses' || lowered === 'paid courses only') return COURSE_PREFERENCES[1];
+  if (lowered === 'both' || lowered === 'both free and paid courses') return COURSE_PREFERENCES[2];
+  return COURSE_PREFERENCES.includes(text) ? text : text;
 }
 
 function learningModeLabel(value) {
@@ -352,6 +361,26 @@ export function normalizeProfileOptions(data) {
   const sectors = Array.isArray(source.sectors) && source.sectors.length ? source.sectors : SECTORS.map((label) => ({ label, specializations: [], roles: [], skills: [] }));
   const educationLevels = Array.isArray(source.education_levels) && source.education_levels.length ? source.education_levels : EDUCATION_LEVELS.map((label) => ({ label, fields: [] }));
   const degreeGroups = source.degree_types && typeof source.degree_types === 'object' ? source.degree_types : DEGREE_TYPES;
+  const careerCatalog = Array.isArray(source.career_catalog) ? source.career_catalog
+    .map((item) => {
+      if (typeof item === 'string') return { label: item, value: item, sector: 'Other / Interdisciplinary', sector_id: '', keywords: [], dataset_backed: false };
+      if (!item || typeof item !== 'object') return null;
+      const label = asText(item.label || item.name || item.value);
+      if (!label) return null;
+      return {
+        label,
+        value: asText(item.value || label),
+        sector: asText(item.sector || 'Other / Interdisciplinary'),
+        sector_id: asText(item.sector_id),
+        keywords: asArray(item.keywords),
+        dataset_backed: Boolean(item.dataset_backed),
+      };
+    }).filter(Boolean) : [];
+
+  const careerLabels = unique([
+    ...careerCatalog.map((item) => item.label),
+    ...optionLabels(source.careers, CAREER_PATHS),
+  ]);
 
   return {
     sectors,
@@ -366,6 +395,7 @@ export function normalizeProfileOptions(data) {
     datasetInterestsBySector: optionMap(source.dataset_interests_by_sector),
     sectorCareers: source.sector_careers && typeof source.sector_careers === 'object' ? source.sector_careers : {},
     careerSources: source.career_sources && typeof source.career_sources === 'object' ? source.career_sources : {},
+    careerCatalog,
     technicalSkills: optionLabels(source.technical_skills, TECHNICAL_SKILLS),
     softSkills: optionLabels(source.soft_skills, SOFT_SKILLS),
     professionalSkills: optionLabels(source.professional_skills, PROFESSIONAL_SKILLS),
@@ -380,7 +410,9 @@ export function normalizeProfileOptions(data) {
     coursePreferences: optionLabels(source.course_preferences, COURSE_PREFERENCES),
     budgetPeriods: optionLabels(source.budget_periods, BUDGET_PERIODS),
     budgetBands: optionLabels(source.budget_bands, BUDGET_BANDS),
-    careers: optionLabels(source.careers, CAREER_PATHS),
+    learningDurations: optionLabels(source.learning_durations, LEARNING_DURATIONS),
+    careers: careerLabels.length ? careerLabels : CAREER_PATHS,
+    datasetCareers: optionLabels(source.dataset_careers, optionLabels(source.careers, CAREER_PATHS)),
     notes: asArray(source.notes),
   };
 }
@@ -465,24 +497,30 @@ export function isCatalogCareer(options, value) {
   return careers.includes(asText(value));
 }
 
+export function isDatasetCareer(options, value) {
+  const careers = Array.isArray(options?.datasetCareers) && options.datasetCareers.length ? options.datasetCareers : [];
+  return careers.includes(asText(value));
+}
+
 export function careerSuggestions(options, form) {
   const sectorLabel = asArray(form.sector_interests)[0] || asText(form.preferred_sector);
   const id = sectorId(options, sectorLabel);
   const detail = id && options?.sectorCareers && typeof options.sectorCareers === 'object'
     ? options.sectorCareers[id]
     : null;
+  const catalogCareers = asArray(detail?.catalog_careers);
   const datasetCareers = asArray(detail?.dataset_careers);
   const suggestedRoles = asArray(detail?.suggested_roles);
+  const all = unique([...catalogCareers, ...suggestedRoles, ...datasetCareers]);
   return {
+    catalogCareers,
     datasetCareers,
     suggestedRoles,
     hasDatasetCareer: datasetCareers.length > 0,
-    note: datasetCareers.length
-      ? `Careers you could explore in ${sectorLabel || 'this sector'}: ${datasetCareers.join(', ')}.`
-      : `${sectorLabel || 'This sector'} has no listed career yet. Choose the closest option or type your own.`,
-    rolesNote: suggestedRoles.length
-      ? `Related roles you typed: ${suggestedRoles.join(', ')}.`
-      : '',
+    note: all.length
+      ? `Suggested careers for ${sectorLabel || 'this sector'} (you can still choose any career): ${all.slice(0, 10).join(', ')}${all.length > 10 ? ', ...' : ''}.`
+      : 'You can choose any career from the full catalog or type your own target career.',
+    rolesNote: '',
   };
 }
 
@@ -534,7 +572,7 @@ export function optionsForField(options, key, form) {
     learning_budget_period: options?.budgetPeriods || BUDGET_PERIODS,
     learning_budget_course_preference: options?.coursePreferences || COURSE_PREFERENCES,
     learning_budget_mode: options?.learningModes || LEARNING_MODES,
-    learning_budget_preferred_duration: LEARNING_DURATIONS,
+    learning_budget_preferred_duration: options?.learningDurations || LEARNING_DURATIONS,
   };
 
   if (key === 'subjects_of_interest') {
@@ -554,14 +592,14 @@ export function optionsForField(options, key, form) {
   }
   if (key === 'career_interests') {
     const suggestions = careerSuggestions(options, form);
-    return unique([...suggestions.datasetCareers, ...suggestions.suggestedRoles, ...CAREER_PATHS, OTHER_OPTION]);
+    const allCatalog = Array.isArray(options?.careers) ? options.careers : CAREER_PATHS;
+    return unique([...suggestions.catalogCareers, ...suggestions.datasetCareers, ...suggestions.suggestedRoles, ...allCatalog, OTHER_OPTION]);
   }
   if (key === 'target_career') {
-    const suggestions = careerSuggestions(options, { ...form, sector_interests: [form.preferred_sector] });
-    const careers = suggestions.datasetCareers.length
-      ? suggestions.datasetCareers
-      : options?.careers || CAREER_PATHS;
-    return unique([...careers, OTHER_OPTION]);
+    const allCatalog = Array.isArray(options?.careers) ? options.careers : CAREER_PATHS;
+    const suggestions = careerSuggestions(options, { ...form, sector_interests: [form.preferred_sector || asArray(form.sector_interests)[0]] });
+    // Prefer sector suggestions first, but ALWAYS include full catalog (no restriction).
+    return unique([...suggestions.catalogCareers, ...suggestions.datasetCareers, ...suggestions.suggestedRoles, ...allCatalog, OTHER_OPTION]);
   }
   if (key === 'sector_interests') {
     return unique([...(options?.sectorLabels || SECTORS), OTHER_OPTION]);
@@ -615,17 +653,17 @@ function budgetAmount(band, customAmount) {
 }
 
 function budgetPeriod(period) {
-  const text = asText(period).toLowerCase();
-  if (text.includes('month')) return 'monthly';
-  if (text.includes('flexible')) return 'flexible';
-  return 'one_time';
+  const text = asText(period).trim();
+  if (BUDGET_PERIODS.includes(text)) return text;
+  const mapped = budgetPeriodLabel(text);
+  return BUDGET_PERIODS.includes(mapped) ? mapped : 'One-time';
 }
 
 function coursePreference(preference) {
-  const text = asText(preference).toLowerCase();
-  if (text.includes('free') && !text.includes('paid')) return 'free';
-  if (text.includes('paid') && !text.includes('free')) return 'paid';
-  return 'both';
+  const text = asText(preference).trim();
+  if (COURSE_PREFERENCES.includes(text)) return text;
+  const mapped = coursePreferenceLabel(text);
+  return COURSE_PREFERENCES.includes(mapped) ? mapped : 'Both free and paid courses';
 }
 
 function deriveFieldOfInterest(options, form) {
@@ -657,7 +695,8 @@ export function buildProfilePayload(form, options = null) {
   const academicStream = resolveOther(form.academic_stream, form.other_specialization);
   const highestQualification = resolveOther(form.highest_qualification, form.other_qualification, 'Other qualification');
   const preferredSector = resolveOther(form.preferred_sector, form.other_sector, 'Other / Interdisciplinary');
-  const targetCareer = asText(form.target_career) === OTHER_OPTION ? asText(form.closest_target_career) : asText(form.target_career);
+  const typedCustom = asText(form.custom_target_career);
+  const targetCareer = asText(form.target_career) === OTHER_OPTION ? typedCustom : asText(form.target_career);
   const studentDefaultLevel = form.user_type === 'Employee' ? 'Working Professional' : 'Student';
   const customEntries = customInterestEntries(options, form);
 
@@ -754,7 +793,7 @@ export function buildProfilePayload(form, options = null) {
     short_term_goal: asText(form.short_term_goal) || null,
     long_term_goal: asText(form.long_term_goal) || null,
     target_career: targetCareer,
-    custom_target_career: asText(form.target_career) === OTHER_OPTION ? asText(form.custom_target_career) || null : null,
+    custom_target_career: asText(form.target_career) === OTHER_OPTION ? (typedCustom || null) : null,
     learning_budget: {
       band,
       amount: budgetAmount(band, budget.custom_amount || budget.amount),
@@ -770,7 +809,7 @@ export function buildProfilePayload(form, options = null) {
 
 export function validateProfile(form, options, careers) {
   const errors = {};
-  const careerOptions = Array.isArray(careers) && careers.length ? careers : CAREER_PATHS;
+  const _careerOptions = Array.isArray(careers) && careers.length ? careers : CAREER_PATHS;
 
   if (!USER_TYPES.includes(form.user_type)) errors.user_type = 'Choose Student or Employee.';
 
@@ -806,11 +845,7 @@ export function validateProfile(form, options, careers) {
   if (!asText(form.target_career)) {
     errors.target_career = 'Select a target career.';
   } else if (asText(form.target_career) === OTHER_OPTION) {
-    if (!form.closest_target_career) errors.closest_target_career = 'Choose the closest listed career.';
-    else if (!careerOptions.includes(form.closest_target_career)) errors.closest_target_career = 'Choose a career from the list.';
-    if (!form.custom_target_career) errors.custom_target_career = 'Describe your custom target career.';
-  } else if (!careerOptions.includes(form.target_career)) {
-    errors.target_career = 'Choose a listed career, or use Other / Not listed.';
+    if (!asText(form.custom_target_career)) errors.custom_target_career = 'Enter your custom target career.';
   }
 
   const customChecks = [
@@ -865,7 +900,7 @@ export function reviewItems(form) {
     if (key === 'fields_of_interest') value = resolveOther(value, form.other_field_of_interest);
     if (key === 'preferred_work_style') value = resolveOther(value, form.other_work_style);
     if (key === 'work_type_interest') value = resolveOther(value, form.other_work_type);
-    if (key === 'target_career' && value === OTHER_OPTION) value = form.custom_target_career || value;
+    if (key === 'target_career' && value === OTHER_OPTION) value = form.custom_target_career || 'Custom career';
     if (key === 'learning_budget' && value && typeof value === 'object') {
       const amount = budgetAmount(asText(value.band), value.custom_amount || value.amount);
       value = [
@@ -875,7 +910,7 @@ export function reviewItems(form) {
         asText(value.period),
         asText(value.mode),
         asText(value.preferred_duration),
-      ].filter(Boolean).join(' · ');
+      ].filter(Boolean).join(' • ');
     }
     return {
       label: key.replace(/_/g, ' ').replace(/^./, (character) => character.toUpperCase()),
@@ -899,7 +934,7 @@ export function errorSectionKeys(errors, _userType) {
   ];
   const skillKeys = ['technical_skills', 'soft_skills', 'professional_skills', 'certifications', 'custom_skills', 'custom_qualifications', 'online_courses', 'internships', 'projects', 'research_work', 'volunteering', 'achievements', 'extracurricular_activities', 'interests', 'past_jobs_internships', 'skills_gained'];
   const interestKeys = ['sector_interests', 'career_interests', 'preferred_work_style', 'work_type_interest', 'mobility_goal', 'skills_to_improve'];
-  const targetKeys = ['preferred_sector', 'other_sector', 'target_career', 'closest_target_career', 'custom_target_career', 'desired_state', 'desired_district', 'desired_city', 'desired_location'];
+  const targetKeys = ['preferred_sector', 'other_sector', 'target_career', 'custom_target_career', 'desired_state', 'desired_district', 'desired_city', 'desired_location'];
   const budgetKeys = [
     'budget_band', 'budget_amount', 'budget_custom_amount', 'budget_preferred_duration',
     'budget_period', 'budget_course_preference', 'budget_mode',

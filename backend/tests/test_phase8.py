@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -237,12 +239,74 @@ def test_course_catalog_only_contains_verified_official_sources() -> None:
     catalog = load_course_catalog()
 
     assert catalog["courses"]
-    assert catalog["last_verified"] == "2026-11-29"
+    assert catalog["last_verified"] == "2026-12-14"
     for course in catalog["courses"]:
         assert course["provider"]
         assert course["fee_verified"] is True
         assert course["fee_amount"] is not None
         assert course["source_url"].startswith("https://")
+
+
+def test_credential_catalog_is_official_and_pricing_safe() -> None:
+    catalog = load_course_catalog()
+    credentials = catalog["certifications"]
+    allowed_types = {
+        "professional_certification",
+        "course_completion",
+        "practical_credential",
+        "free_learning",
+    }
+
+    assert credentials
+    for credential in credentials:
+        assert credential["provider"]
+        assert credential["title"]
+        assert credential["source_url"].startswith("https://")
+        assert credential["credential_type"] in allowed_types
+        assert isinstance(credential["fee_verified"], bool)
+        if credential["fee_verified"]:
+            assert credential["fee_amount"] is not None
+        else:
+            assert credential["fee_amount"] is None
+            assert "Check official provider pricing" in credential["price_note"]
+
+    catalog_text = json.dumps(catalog).lower()
+    assert "nptel" not in catalog_text
+
+
+def test_credentials_are_budget_aware(profile_payload: dict) -> None:
+    free_payload = {
+        **profile_payload,
+        "learning_budget": {"band": "Free learning only (₹0)", "amount": 0},
+    }
+    free = client.post("/api/v1/learning-recommendations", json=free_payload)
+    assert free.status_code == 200, free.text
+    free_body = free.json()
+    assert free_body["credentials"]
+    assert all(
+        item["fee_verified"] is True and item["fee_amount"] == 0
+        for item in free_body["credentials"]
+    )
+    assert free_body["credential_summary"]["price_unverified_count"] == 0
+
+    paid_payload = {
+        **profile_payload,
+        "learning_budget": {
+            "band": "₹5,000–₹10,000",
+            "amount": 10000,
+            "course_preference": "Both free and paid courses",
+        },
+    }
+    paid = client.post("/api/v1/learning-recommendations", json=paid_payload)
+    assert paid.status_code == 200, paid.text
+    paid_body = paid.json()
+    assert paid_body["credentials"]
+    unverified = [
+        item for item in paid_body["credentials"] if item["budget_fit"] == "price_unverified"
+    ]
+    assert unverified
+    assert all(item["fee_amount"] is None for item in unverified)
+    assert all(item["price_note"] for item in unverified)
 
 
 def test_budget_filters_courses_and_reports_empty_result(profile_payload: dict) -> None:

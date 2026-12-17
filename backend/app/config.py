@@ -1,6 +1,29 @@
-from pathlib import Path
+﻿from pathlib import Path
+import os
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def _load_dotenv(path: Path) -> None:
+    if not path.is_file():
+        return
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip().lstrip("\ufeff")
+        if key.startswith("export "):
+            key = key[7:].strip()
+        if not key or key in os.environ:
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+            value = value[1:-1]
+        os.environ[key] = value
+
+
+_load_dotenv(BACKEND_DIR / ".env")
 DATA_PATH = BACKEND_DIR / "data" / "cleaned_dataset.csv"
 MODEL_PATH = BACKEND_DIR / "models" / "career_model .pkl"
 
@@ -67,3 +90,11 @@ LEARNING_LIMITS = {
     "certifications": 4,
     "related_skills": 3,
 }
+
+GEMINI_DEFAULT_MODEL = "gemini-2.0-flash"
+CHAT_MAX_MESSAGE_CHARS = 4000
+CHAT_MAX_HISTORY_MESSAGES = 12
+CHAT_MAX_OUTPUT_TOKENS = 1400
+CHAT_TIMEOUT_SECONDS = 60
+CHAT_RATE_LIMIT_REQUESTS = 20
+CHAT_RATE_LIMIT_WINDOW_SECONDS = 60

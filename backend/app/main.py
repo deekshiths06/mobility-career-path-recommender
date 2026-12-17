@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.auth_routes import router as auth_router
+from app.api.chat_routes import router as chat_router
 from app.api.routes import router
 from app.config import ALLOWED_ORIGINS, API_VERSION
 from app.errors import AppError
@@ -25,6 +26,7 @@ app.add_middleware(
 
 app.include_router(router)
 app.include_router(auth_router)
+app.include_router(chat_router)
 
 
 @app.exception_handler(AppError)

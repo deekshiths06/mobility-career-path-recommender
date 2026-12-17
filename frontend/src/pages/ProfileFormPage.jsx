@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Icon from '../components/Icon';
 import LoadingState from '../components/LoadingState';
 import StatusBanner from '../components/StatusBanner';
@@ -27,6 +28,8 @@ import {
   asText,
   buildProfilePayload,
   careerSuggestions,
+  isCatalogCareer,
+  isDatasetCareer,
   createInitialForm,
   errorSectionKeys,
   locationMetadata,
@@ -149,7 +152,8 @@ function FormSection({ section, index, children, previous, next }) {
 }
 
 export default function ProfileFormPage({ guest = false }) {
-  const { user } = useAuth();
+  const reduce = useReducedMotion();
+  const { user, updateUserType } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const isGuest = guest || location.pathname === '/quick-profile';
@@ -165,12 +169,13 @@ export default function ProfileFormPage({ guest = false }) {
   const [locationOptions, setLocationOptions] = useState(emptyLocationOptions);
   const [locationMeta, setLocationMeta] = useState({});
   const [locationLoading, setLocationLoading] = useState(true);
-  const [locationNote, setLocationNote] = useState('');
   const [showAllEducation, setShowAllEducation] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState(null);
   const [activeStep, setActiveStep] = useState(0);
+  const [switchingType, setSwitchingType] = useState(false);
+  const [switchStatus, setSwitchStatus] = useState(null);
 
   useEffect(() => {
     if (!profileHydrated) return;
@@ -236,7 +241,7 @@ export default function ProfileFormPage({ guest = false }) {
       })
       .catch(() => {
         if (active) {
-          setLocationNote('Indian state options are unavailable. You can type any state, district, or city.');
+          // Keep fallback state list and allow manual typing.
           setLocationLoading(false);
         }
       });
@@ -302,9 +307,7 @@ export default function ProfileFormPage({ guest = false }) {
           cities: entry.cities,
         },
       }), current));
-      if (entries.some((entry) => !entry.districts.length)) {
-        setLocationNote('District and city options are unavailable for one or more locations. You can type them instead.');
-      }
+      // Field-level guidance is shown in LocationGroup; avoid a global warning.
     });
 
     return () => { active = false; };
@@ -390,6 +393,30 @@ export default function ProfileFormPage({ guest = false }) {
     setCatalogLoading(true);
     setCatalogNote('');
     setCatalogRetry((value) => value + 1);
+  };
+
+  const handleProfileTypeSwitch = async () => {
+    if (!user || !updateUserType) return;
+    const nextType = user.user_type === 'Student' ? 'Employee' : 'Student';
+    if (!window.confirm(`Switch your profile from ${user.user_type} to ${nextType}? Your education, experience, skills, qualifications, and preferences will be preserved.`)) return;
+    setSwitchingType(true);
+    setSwitchStatus(null);
+    try {
+      const updated = await updateUserType(nextType);
+      setForm((previous) => ({
+        ...previous,
+        user_type: updated.user_type,
+        current_academic_level: updated.user_type === 'Employee'
+          ? (previous.current_academic_level === 'Student' || !previous.current_academic_level ? 'Working Professional' : previous.current_academic_level)
+          : (previous.current_academic_level === 'Working Professional' ? 'Student' : previous.current_academic_level),
+      }));
+      setErrors({});
+      setSwitchStatus({ type: 'success', title: `Switched to ${updated.user_type}`, message: 'Your profile type was updated and saved to your account. Your existing details were preserved. Generate a fresh recommendation to refresh your workspace.' });
+    } catch (err) {
+      setSwitchStatus({ type: 'error', title: 'Profile type was not changed', message: err.message || 'The server could not update your profile type. Please try again.' });
+    } finally {
+      setSwitchingType(false);
+    }
   };
 
   const handleContinue = () => {
@@ -675,7 +702,7 @@ export default function ProfileFormPage({ guest = false }) {
           customValue={form.other_sector}
           customError={errors.other_sector}
           required
-          help="Recommendations use this sector as the primary target."
+          help="Recommendations prefer this sector, but you can still select any target career from any domain."
         />
       </div>
       <LocationGroup
@@ -708,15 +735,14 @@ export default function ProfileFormPage({ guest = false }) {
           options={fieldOptions('target_career')}
           onChange={setField}
           error={errors.target_career}
-          customKey="closest_target_career"
-          customValue={form.closest_target_career}
-          customError={errors.closest_target_career}
-          customLabel="Closest listed career"
           required
-          help="Choose a listed career, or choose Other / Not listed to describe your own target."
+          help="Search and select any career (all sectors/education backgrounds allowed). Sector is only a preference, not a restriction. Choose Other / Not listed to type your own."
         />
         {form.target_career === OTHER_OPTION && (
-          <TextField id="custom_target_career" label="Custom target career" value={form.custom_target_career} onChange={setField} error={errors.custom_target_career} required />
+          <TextField id="custom_target_career" label="Custom target career" value={form.custom_target_career} onChange={setField} error={errors.custom_target_career} required placeholder="Type the career you want to pursue" />
+        )}
+        {!errors.target_career && form.target_career && form.target_career !== OTHER_OPTION && !isDatasetCareer(options, form.target_career) && isCatalogCareer(options, form.target_career) && (
+          <p className="field-hint">This career can be saved as your target. Full dataset-based skill/pathway analysis is currently available for dataset-backed careers; unsupported careers will show an honest availability message.</p>
         )}
       </div>
       <div className="form-grid">
@@ -753,6 +779,9 @@ export default function ProfileFormPage({ guest = false }) {
     </>
   );
 
+  const stepMotion = reduce ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -10 }, transition: { duration: 0.28, ease: 'easeOut' } };
+  const progress = ((activeStep + 1) / SECTIONS.length) * 100;
+
   const renderActiveSection = () => {
     if (activeSection.key === 'personal') return renderPersonal();
     if (activeSection.key === 'education') return renderEducation();
@@ -766,7 +795,7 @@ export default function ProfileFormPage({ guest = false }) {
     <div className="page profile-page">
       <div className="container">
         <header className="profile-header">
-          <p className="eyebrow">{hasSavedProfile ? 'Edit profile' : 'Profile builder'} · {form.user_type}</p>
+          <p className="eyebrow">{hasSavedProfile ? 'Edit profile' : 'Profile builder'} Ã‚Â· {form.user_type}</p>
           <h1>{hasSavedProfile ? 'Edit your' : 'Build your'} {isStudent ? 'student' : 'employee'} profile</h1>
           <p className="lead">
             {hasSavedProfile
@@ -774,15 +803,27 @@ export default function ProfileFormPage({ guest = false }) {
               : <>Six short steps. You can type a value, pick a suggestion, or use <strong>{OTHER_OPTION}</strong> where your answer is not listed.</>}
           </p>
           <div className="profile-progress">
-            <div className="progress-track" role="progressbar" aria-label="Profile completion steps" aria-valuenow={activeStep + 1} aria-valuemin="1" aria-valuemax={SECTIONS.length}>
-              <div className="progress-fill" style={{ width: `${((activeStep + 1) / SECTIONS.length) * 100}%` }} />
+            <div className="progress-track" role="progressbar" aria-label="Profile completion steps" aria-valuenow={activeStep + 1} aria-valuemin="1" aria-valuemax={SECTIONS.length}>              <motion.div className="progress-fill" initial={false} animate={{ width: `${progress}%` }} transition={reduce ? { duration: 0 } : { duration: 0.35, ease: "easeOut" }} />
             </div>
             <span>Step {activeStep + 1} of {SECTIONS.length}</span>
           </div>
         </header>
 
-        {(catalogNote || locationNote) && (
-          <StatusBanner type="warning" title="Some options are unavailable" message={`${catalogNote} ${locationNote}`.trim()} />
+        {user && (
+          <div className="profile-type-switch">
+            <div>
+              <p className="eyebrow">Current profile type</p>
+              <h2><Icon name={user.user_type === 'Student' ? 'graduation-cap' : 'briefcase'} size={20} /> {user.user_type}</h2>
+              <p className="muted">Switching updates your account and all profile-based recommendations. Your saved details stay with you.</p>
+            </div>
+            <button type="button" className="btn btn-secondary" onClick={handleProfileTypeSwitch} disabled={switchingType || !profileHydrated}>
+              {switchingType ? <><span className="spinner" aria-hidden="true" /> Switching...</> : <>Switch to {user.user_type === 'Student' ? 'Employee' : 'Student'} <Icon name="arrow-right" size={16} /></>}
+            </button>
+          </div>
+        )}
+        {switchStatus && <StatusBanner type={switchStatus.type} title={switchStatus.title} message={switchStatus.message} />}
+        {catalogNote && (
+          <StatusBanner type="warning" title="Some options may be limited" message={catalogNote} />
         )}
         {!profileHydrated && <LoadingState label="Loading your saved profile..." />}
         {catalogLoading && <LoadingState label="Loading available options..." />}
@@ -805,14 +846,18 @@ export default function ProfileFormPage({ guest = false }) {
           </aside>
 
           <form className="profile-form" onSubmit={handleSubmit} noValidate>
-            <FormSection
-              section={activeSection}
-              index={activeStep}
-              previous={activeStep > 0 ? () => goToStep(activeStep - 1) : null}
-              next={activeStep < SECTIONS.length - 1 ? handleContinue : null}
-            >
-              {renderActiveSection()}
-            </FormSection>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={activeSection.key} {...stepMotion}>
+                <FormSection
+                  section={activeSection}
+                  index={activeStep}
+                  previous={activeStep > 0 ? () => goToStep(activeStep - 1) : null}
+                  next={activeStep < SECTIONS.length - 1 ? handleContinue : null}
+                >
+                  {renderActiveSection()}
+                </FormSection>
+              </motion.div>
+            </AnimatePresence>
             {activeStep < SECTIONS.length - 1 && submitStatus && (
               <StatusBanner type={submitStatus.type} title={submitStatus.title} message={submitStatus.message} />
             )}
@@ -822,3 +867,14 @@ export default function ProfileFormPage({ guest = false }) {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+

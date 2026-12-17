@@ -115,9 +115,13 @@ def career_names() -> list[str]:
     return sorted(load_catalog())
 
 
+def is_known_career(name: str) -> bool:
+    return str(name).strip() in load_catalog()
+
+
 def get_career(name: str) -> CareerProfile:
     try:
-        return load_catalog()[name]
+        return load_catalog()[str(name).strip()]
     except KeyError as exc:
         raise CareerNotFoundError(f"Career not found: {name}") from exc
 

@@ -8,7 +8,12 @@ export const ACADEMIC_LEVELS = ['Graduate', 'Student', 'Working Professional'];
 export const TECHNICAL_SKILLS = ['C++', 'Data Analysis', 'HTML/CSS', 'Java', 'JavaScript', 'Node.js', 'Python', 'React', 'SQL'];
 export const SOFT_SKILLS = ['Communication', 'Creativity', 'Leadership', 'Problem Solving', 'Teamwork', 'Time Management'];
 export const LANGUAGES = ['English', 'Hindi', 'Kannada', 'Marathi', 'Tamil', 'Telugu'];
-export const CERTIFICATIONS = ['AWS', 'Azure', 'Data Science', 'Full Stack Development', 'GCP', 'Machine Learning', 'Python'];
+export const CERTIFICATIONS = [
+  'AWS', 'Azure', 'GCP', 'Data Science', 'Full Stack Development', 'Machine Learning', 'Python',
+  'CompTIA IT Fundamentals', 'CompTIA Security+', 'Google Analytics', 'Google Data Analytics',
+  'Salesforce Certified Administrator', 'SHRM-CP', 'HRCI aPHR', 'CFA Investment Foundations',
+  'PRINCE2', 'PMP', 'Professional Scrum Master I', 'ITIL', 'AHIMA Certification', 'HFMA Certification',
+];
 export const INTERESTS = ['AI/ML', 'Cybersecurity', 'Data Science', 'Design', 'Management', 'Marketing', 'Software Development'];
 export const WORK_STYLES = ['Field Work', 'Hybrid', 'Office', 'Remote'];
 export const WORK_TYPES = ['Analytical', 'Creative', 'Social', 'Technical'];
@@ -88,7 +93,12 @@ export const PROFESSIONAL_SKILLS = [
 ];
 
 export const LEARNING_DURATIONS = [
-  'Less than 1 month', '1–3 months', '3–6 months', '6–12 months', 'More than 12 months',
+  'Less than 1 month',
+  '1–3 months',
+  '3–6 months',
+  '6–12 months',
+  'More than 1 year',
+  'Flexible / Self-paced',
 ];
 
 export const INDIAN_STATES = [
@@ -134,11 +144,11 @@ export const MOBILITY_GOALS = [
 ];
 export const HIGHER_EDUCATION_INTERESTS = ['Yes, immediately', 'Yes, in future', 'Not interested', 'Exploring options'];
 export const JOB_INTERNSHIP_PREFERENCES = ['Internship', 'Entry-level job', 'Apprenticeship', 'Freelance project', 'Not sure'];
-export const COURSE_PREFERENCES = ['Free courses', 'Paid courses', 'Both free and paid courses'];
+export const COURSE_PREFERENCES = ['Free courses only', 'Paid courses only', 'Both free and paid courses'];
 export const LEARNING_MODES = ['Online', 'Classroom', 'Hybrid'];
 
 export const GENDER_OPTIONS = ['Female', 'Male', 'Non-binary', 'Prefer not to say', OTHER_OPTION];
-export const BUDGET_PERIODS = ['One-time learning budget', 'Monthly learning budget', 'Flexible / no fixed budget'];
+export const BUDGET_PERIODS = ['One-time', 'Monthly', 'Quarterly', 'Half-yearly', 'Yearly'];
 export const CAREER_PATHS = [
   'AI Researcher',
   'Backend Developer',

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { motion, useReducedMotion } from 'motion/react';
 import Icon from '../Icon';
 import LoadingState from '../LoadingState';
 import {
@@ -49,6 +50,7 @@ function formatGeneratedDate(value) {
 }
 
 export default function OverviewSection({ profile, recommendation, user, basePath, busy, generatedAt, onRefresh, editPath }) {
+  const reduce = useReducedMotion();
   const userType = user?.user_type || profile.user_type || 'Student';
   const explanation = asObject(recommendation.explanation);
   const skillGap = asObject(recommendation.skill_gap);
@@ -58,6 +60,7 @@ export default function OverviewSection({ profile, recommendation, user, basePat
   const eligible = recommendation.eligible === true || asObject(recommendation.eligibility).eligible === true;
   const target = textOr(profile.custom_target_career || profile.target_career || recommendation.career, 'Not selected');
   const courses = asArray(learning.courses).map(asObject);
+  const credentials = asArray(learning.credentials).map(asObject);
   const improvements = asArray(explanation.skills_to_improve).filter(Boolean).slice(0, 5);
   const budgetComplete = reliableBudget(training.budget);
   const trainingTotal = formatAmount(training.budget?.total_amount, training.budget?.currency);
@@ -68,10 +71,11 @@ export default function OverviewSection({ profile, recommendation, user, basePat
   const generatedLabel = formatGeneratedDate(generatedAt);
   const budgetLabel = budgetLine(profile);
   const rows = profileRows(profile, userType);
+  const cardMotion = reduce ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.45 } };
 
   return (
     <div className="db-overview">
-      <section className="db-hero">
+      <motion.section className="db-hero" {...cardMotion}>
         <div className="db-hero-main">
           <div className="db-hero-kicker">
             <span className="db-hero-mark"><Icon name="sparkles" size={23} /></span>
@@ -98,57 +102,22 @@ export default function OverviewSection({ profile, recommendation, user, basePat
           </button>
           <Link to={editPath} className="btn btn-primary"><Icon name="user" size={16} /> Edit profile</Link>
         </div>
-      </section>
+      </motion.section>
 
-      <section className="db-metrics" aria-label="Recommendation summary">
-        <MetricTile
-          to={`${basePath}#recommendations`}
-          icon="sparkles"
-          label="Recommendation"
-          value={target}
-          detail={eligible ? 'Eligible for this target' : 'Review fit details'}
-          tone="blue"
-        />
-        <MetricTile
-          to={`${basePath}#skill-gap`}
-          icon="puzzle"
-          label="Skill coverage"
-          value={coveragePercent(skillGap.coverage)}
-          detail={`${asArray(skillGap.missing_skills).length} skills to develop`}
-          tone="teal"
-        />
-        <MetricTile
-          to={`${basePath}#pathway`}
-          icon="route"
-          label="Pathway"
-          value={`${steps} step${steps === 1 ? '' : 's'}`}
-          detail={textOr(pathway.target_career, target)}
-          tone="indigo"
-        />
-        <MetricTile
-          to={`${basePath}#learning`}
-          icon="book-open"
-          label="Learning"
-          value={`${courses.length} course${courses.length === 1 ? '' : 's'}`}
-          detail={`${asArray(learning.certifications).length} certification focus area${asArray(learning.certifications).length === 1 ? '' : 's'}`}
-          tone="violet"
-        />
-        <MetricTile
-          to={`${basePath}#training`}
-          icon="wallet"
-          label="Training budget"
-          value={budgetComplete ? trainingTotal || 'Prices unavailable' : 'Prices unavailable'}
-          detail={`${asArray(training.plan).length} training item${asArray(training.plan).length === 1 ? '' : 's'}`}
-          tone="amber"
-        />
-        <MetricTile
-          icon="wallet"
-          label="Learning budget"
-          value={learningTotal}
-          detail={`${asArray(learningBudget.unaffordable_items).length} unaffordable item${asArray(learningBudget.unaffordable_items).length === 1 ? '' : 's'}`}
-          tone="teal"
-        />
-      </section>
+      <motion.section className="db-metrics" aria-label="Recommendation summary" initial={reduce ? false : 'hidden'} animate={reduce ? undefined : 'show'} variants={reduce ? undefined : { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.08 } } }}>
+        {[
+          { to: `${basePath}#recommendations`, icon: 'sparkles', label: 'Recommendation', value: target, detail: eligible ? 'Eligible for this target' : 'Review fit details', tone: 'blue' },
+          { to: `${basePath}#skill-gap`, icon: 'puzzle', label: 'Skill coverage', value: coveragePercent(skillGap.coverage), detail: `${asArray(skillGap.missing_skills).length} skills to develop`, tone: 'teal' },
+          { to: `${basePath}#pathway`, icon: 'route', label: 'Pathway', value: `${steps} step${steps === 1 ? '' : 's'}`, detail: textOr(pathway.target_career, target), tone: 'indigo' },
+          { to: `${basePath}#learning`, icon: 'book-open', label: 'Learning', value: `${courses.length} course${courses.length === 1 ? '' : 's'}`, detail: `${credentials.length} credential${credentials.length === 1 ? '' : 's'} · ${asArray(learning.certifications).length} focus area${asArray(learning.certifications).length === 1 ? '' : 's'}`, tone: 'violet' },
+          { to: `${basePath}#training`, icon: 'wallet', label: 'Training budget', value: budgetComplete ? trainingTotal || 'Prices unavailable' : 'Prices unavailable', detail: `${asArray(training.plan).length} training item${asArray(training.plan).length === 1 ? '' : 's'}`, tone: 'amber' },
+          { icon: 'wallet', label: 'Learning budget', value: learningTotal, detail: `${asArray(learningBudget.unaffordable_items).length} unaffordable item${asArray(learningBudget.unaffordable_items).length === 1 ? '' : 's'}`, tone: 'teal' },
+        ].map((item) => (
+          <motion.div key={item.label} variants={reduce ? undefined : { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.38 } } }}>
+            <MetricTile {...item} />
+          </motion.div>
+        ))}
+      </motion.section>
 
       <div className="db-overview-grid">
         <section className="db-card db-profile-panel">

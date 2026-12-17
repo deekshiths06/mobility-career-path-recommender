@@ -1,0 +1,312 @@
+﻿import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import Icon from '../components/Icon';
+import LoadingState from '../components/LoadingState';
+import StatusBanner from '../components/StatusBanner';
+import {
+  BudgetFields,
+  ComboboxField,
+  FieldGroup,
+  ListField,
+  LocationGroup,
+  RadioGroup,
+  ReviewList,
+  TextField,
+} from '../components/ProfileFields';
+import { useAuth } from '../hooks/useAuth';
+import { api } from '../services/api';
+import {
+  ACADEMIC_LEVELS,
+  HIGHER_EDUCATION_INTERESTS,
+  INDIAN_STATES,
+  JOB_INTERNSHIP_PREFERENCES,
+  OTHER_OPTION,
+  USER_TYPES,
+} from '../utils/constants';
+import {
+  asText,
+  buildProfilePayload,
+  careerSuggestions,
+  createInitialForm,
+  errorSectionKeys,
+  locationMetadata,
+  locationParent,
+  normalizeLocations,
+  normalizeProfileOptions,
+  optionsForField,
+  resolveOther,
+  reviewItems,
+  validateProfile,
+} from '../utils/profileSchema';
+import { clearRecommendation, loadProfile, saveProfile, saveRecommendation } from '../utils/storage';
+
+const MAX_VALUES = {
+  languages_known: 30,
+  subjects_of_interest: 20,
+  research_interests: 20,
+  management_skills: 20,
+  training_completed: 20,
+  projects_handled: 20,
+  areas_of_expertise: 20,
+  skills_to_improve: 30,
+  sector_interests: 36,
+  career_interests: 30,
+  technical_skills: 30,
+  soft_skills: 30,
+  professional_skills: 30,
+  certifications: 30,
+  custom_skills: 30,
+  custom_qualifications: 20,
+  online_courses: 20,
+  internships: 20,
+  projects: 20,
+  research_work: 20,
+  volunteering: 20,
+  achievements: 20,
+  extracurricular_activities: 20,
+  interests: 20,
+  past_jobs_internships: 20,
+  skills_gained: 30,
+};
+
+const ALWAYS_EDUCATION_FIELDS = [
+  'highest_qualification',
+  'academic_stream',
+  'institution',
+  'completion_status',
+  'grade_cgpa_percentage',
+  'grade_scale',
+  'current_academic_level',
+];
+
+const SECTIONS = [
+  { key: 'personal', label: 'Personal Information', icon: 'user' },
+  { key: 'education', label: 'Education / Employment Information', icon: 'graduation-cap' },
+  { key: 'skills', label: 'Skills and Qualifications', icon: 'code' },
+  { key: 'interests', label: 'Sector and Career Interests', icon: 'sparkles' },
+  { key: 'target', label: 'Target Career', icon: 'target' },
+  { key: 'budget', label: 'Learning Budget and Preferences', icon: 'wallet' },
+];
+
+const SECTION_FIELDS = {
+  personal: ['user_type', 'full_name', 'email', 'age', 'gender', 'gender_custom', 'state', 'state_custom', 'district', 'district_custom', 'city', 'city_custom', 'location', 'location_custom', 'willing_to_relocate'],
+  education: ['education_level', 'highest_qualification', 'other_qualification', 'board', 'board_custom', 'class_grade', 'academic_stream', 'other_specialization', 'institution', 'grade_cgpa_percentage', 'employment_status', 'current_industry', 'job_title', 'years_experience', 'highest_degree'],
+  skills: ['technical_skills', 'soft_skills', 'professional_skills', 'certifications', 'custom_skills', 'custom_qualifications', 'online_courses', 'internships', 'projects', 'research_work', 'volunteering', 'achievements', 'extracurricular_activities', 'interests', 'past_jobs_internships', 'skills_gained'],
+  interests: ['sector_interests', 'career_interests', 'preferred_work_style', 'other_work_style', 'work_type_interest', 'other_work_type', 'mobility_goal', 'skills_to_improve'],
+  target: ['preferred_sector', 'other_sector', 'target_career', 'closest_target_career', 'custom_target_career', 'desired_state', 'desired_state_custom', 'desired_district', 'desired_district_custom', 'desired_city', 'desired_city_custom', 'desired_location', 'desired_location_custom'],
+  budget: ['budget_band', 'budget_amount', 'budget_custom_amount', 'budget_period', 'budget_preferred_duration', 'budget_course_preference', 'budget_mode'],
+};
+
+function emptyLocationOptions() {
+  return {
+    current: { states: INDIAN_STATES, districts: [], cities: [] },
+    desired: { states: INDIAN_STATES, districts: [], cities: [] },
+  };
+}
+
+function educationFieldKeys(options, level) {
+  const levels = Array.isArray(options?.educationLevels) ? options.educationLevels : [];
+  const match = levels.find((item) => asText(item?.label) === asText(level));
+  const fields = Array.isArray(match?.fields) ? match.fields : [];
+  if (!fields.length) return null;
+  return fields.map((item) => asText(item?.key)).filter(Boolean);
+}
+
+function pickErrors(errors, keys) {
+  return keys.reduce((result, key) => {
+    if (errors[key]) result[key] = errors[key];
+    return result;
+  }, {});
+}
+
+function FormSection({ section, index, children, previous, next }) {
+  return (
+    <section className="card form-section">
+      <div className="section-title">
+        <span className="section-icon"><Icon name={section.icon} size={22} /></span>
+        <div>
+          <h2>{index + 1}. {section.label}</h2>
+          <p>{index + 1} of {SECTIONS.length}. Complete this step to continue.</p>
+        </div>
+      </div>
+      {children}
+      {(previous || next) && (
+        <div className="section-nav">
+          {previous ? (
+            <button type="button" className="btn btn-ghost btn-small" onClick={previous}>
+              <Icon name="arrow-left" size={16} /> Back
+            </button>
+          ) : <span />}
+          {next && (
+            <button type="button" className="btn btn-secondary btn-small" onClick={next}>
+              Continue <Icon name="arrow-right" size={16} />
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default function ProfileFormPage({ guest = false }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isGuest = guest || location.pathname === '/quick-profile';
+  const fallbackOptions = useMemo(() => normalizeProfileOptions(null), []);
+  const [form, setForm] = useState(() => createInitialForm(loadProfile(), user?.user_type));
+  const [profileHydrated, setProfileHydrated] = useState(!user || isGuest);
+  const [hasSavedProfile, setHasSavedProfile] = useState(false);
+  const [options, setOptions] = useState(fallbackOptions);
+  const [careers, setCareers] = useState(fallbackOptions.careers);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogNote, setCatalogNote] = useState('');
+  const [catalogRetry, setCatalogRetry] = useState(0);
+  const [locationOptions, setLocationOptions] = useState(emptyLocationOptions);
+  const [locationMeta, setLocationMeta] = useState({});
+  const [locationLoading, setLocationLoading] = useState(true);
+  const [locationNote, setLocationNote] = useState('');
+  const [showAllEducation, setShowAllEducation] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState(null);
+  const [activeStep, setActiveStep] = useState(0);
+
+  useEffect(() => {
+    if (!profileHydrated) return;
+    saveProfile(form);
+  }, [form, profileHydrated]);
+
+  useEffect(() => {
+    if (!user || isGuest) return undefined;
+    let active = true;
+    api.getMyProfile()
+      .then((data) => {
+        if (!active) return;
+        const saved = data?.profile;
+        if (saved && typeof saved === 'object' && Object.keys(saved).length > 0) {
+          setForm(createInitialForm(saved, user.user_type));
+          setHasSavedProfile(Boolean(saved.target_career));
+        }
+        setProfileHydrated(true);
+      })
+      .catch(() => {
+        if (active) setProfileHydrated(true);
+      });
+    return () => { active = false; };
+  }, [user, isGuest]);
+
+  useEffect(() => {
+    let active = true;
+
+    Promise.allSettled([api.getProfileOptions(), api.getCareers()]).then(([optionResult, careerResult]) => {
+      if (!active) return;
+      const nextOptions = optionResult.status === 'fulfilled'
+        ? normalizeProfileOptions(optionResult.value)
+        : fallbackOptions;
+      setOptions(nextOptions);
+      if (nextOptions.careers.length) setCareers(nextOptions.careers);
+      else if (careerResult.status === 'fulfilled' && Array.isArray(careerResult.value?.careers) && careerResult.value.careers.length) {
+        setCareers(careerResult.value.careers);
+      } else {
+        setCareers(fallbackOptions.careers);
+        setCatalogNote('Career and profile options are unavailable right now. Built-in choices are shown.');
+      }
+      if (optionResult.status === 'rejected') {
+        setCatalogNote('Some profile options are unavailable. You can still type your own answer.');
+      }
+      setCatalogLoading(false);
+    });
+
+    return () => { active = false; };
+  }, [catalogRetry, fallbackOptions]);
+
+  useEffect(() => {
+    let active = true;
+    api.getLocations('states')
+      .then((data) => {
+        if (!active) return;
+        const states = normalizeLocations(data);
+        setLocationOptions((current) => ({
+          ...current,
+          current: { ...current.current, states: states.length ? states : INDIAN_STATES },
+          desired: { ...current.desired, states: states.length ? states : INDIAN_STATES },
+        }));
+        setLocationMeta(locationMetadata(data));
+        setLocationLoading(false);
+      })
+      .catch(() => {
+        if (active) {
+          // Keep local state list and allow manual typing; no blocking global warning.
+          setLocationNote('Location suggestions could not be loaded. You can still type your location.');
+          setLocationLoading(false);
+        }
+      });
+    return () => { active = false; };
+  }, []);
+
+  const locationKeys = useMemo(() => [
+    {
+      key: 'current',
+      state: form.state,
+      stateCustom: form.state_custom,
+      district: form.district,
+      districtCustom: form.district_custom,
+    },
+    {
+      key: 'desired',
+      state: form.desired_state,
+      stateCustom: form.desired_state_custom,
+      district: form.desired_district,
+      districtCustom: form.desired_district_custom,
+    },
+  ], [
+    form.state,
+    form.state_custom,
+    form.district,
+    form.district_custom,
+    form.desired_state,
+    form.desired_state_custom,
+    form.desired_district,
+    form.desired_district_custom,
+  ]);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadGroup = async (group) => {
+      const state = resolveOther(group.state, group.stateCustom);
+      const district = resolveOther(group.district, group.districtCustom);
+      if (!state) return { key: group.key, districts: [], cities: [] };
+
+      let districts = [];
+      let cities = [];
+      try {
+        districts = normalizeLocations(await api.getLocations('districts', state));
+      } catch {
+        districts = [];
+      }
+      try {
+        cities = normalizeLocations(await api.getLocations('cities', locationParent('cities', state, district)));
+      } catch {
+        cities = [];
+      }
+      return { key: group.key, districts, cities };
+    };
+
+    Promise.all(locationKeys.map(loadGroup)).then((entries) => {
+      if (!active) return;
+      setLocationOptions((current) => entries.reduce((result, entry) => ({
+        ...result,
+        [entry.key]: {
+          ...current[entry.key],
+          districts: entry.districts,
+          cities: entry.cities,
+        },
+      }), current));
+      // No global warning: empty districts/cities can be a data limitation or "no selection".
+      // LocationGroup provides field-level manual-entry guidance.
+    });
+
+    return () => { active = false; };
+  }, [locationKeys]);

@@ -13,6 +13,7 @@ from app.auth import (
     revoke_token,
     save_user_profile,
     security,
+    update_user_type,
     verify_user_credentials,
 )
 from app.errors import InvalidCredentialsError, ProfileNotFoundError
@@ -26,6 +27,7 @@ from app.schemas import (
     SavedProfileResponse,
     TokenResponse,
     UserResponse,
+    UserTypeUpdateRequest,
 )
 from app.services.recommender import recommend
 
@@ -76,6 +78,16 @@ def logout(
 def get_my_profile(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
     profile, updated_at = load_user_profile(user["id"])
     return {"profile": profile, "updated_at": updated_at}
+
+@router.patch("/auth/me/user-type", response_model=UserResponse)
+def update_my_user_type(
+    payload: UserTypeUpdateRequest,
+    user: dict[str, Any] = Depends(get_current_user),
+) -> dict[str, Any]:
+    updated = update_user_type(int(user["id"]), payload.user_type)
+    if updated is None:
+        raise InvalidCredentialsError("This account no longer exists. Please log in again.")
+    return updated
 
 
 @router.post("/me/profile", response_model=SavedProfileResponse)

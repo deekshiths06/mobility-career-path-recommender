@@ -40,11 +40,13 @@ def test_profile_request_rejects_unknown_field() -> None:
         ProfileRequest.model_validate(payload)
 
 
-def test_profile_request_rejects_unknown_career() -> None:
-    payload = {**PROFILE, "target_career": "Astronaut"}
+def test_profile_request_accepts_custom_target_career() -> None:
+    payload = {**PROFILE, "target_career": "Astronaut", "custom_target_career": "Astronaut"}
 
-    with pytest.raises(ValidationError):
-        ProfileRequest.model_validate(payload)
+    profile = ProfileRequest.model_validate(payload)
+
+    assert profile.target_career == "Astronaut"
+    assert profile.custom_target_career == "Astronaut"
 
 
 def test_profile_request_rejects_out_of_range_age() -> None:
@@ -59,8 +61,8 @@ def test_learning_budget_keeps_selected_values() -> None:
         **PROFILE,
         "learning_budget": {
             "band": "₹1,000–₹5,000",
-            "period": "monthly",
-            "course_preference": "paid",
+            "period": "Monthly",
+            "course_preference": "Paid courses only",
             "mode": "hybrid",
             "preferred_duration": "3–6 months",
         },
@@ -69,9 +71,27 @@ def test_learning_budget_keeps_selected_values() -> None:
     profile = ProfileRequest.model_validate(payload)
 
     assert profile.learning_budget.amount == 5000.0
-    assert profile.learning_budget.period == "monthly"
-    assert profile.learning_budget.course_preference == "paid"
+    assert profile.learning_budget.period == "Monthly"
+    assert profile.learning_budget.course_preference == "Paid courses only"
     assert profile.learning_budget.mode == "hybrid"
+    assert profile.learning_budget.preferred_duration == "3–6 months"
+
+
+def test_learning_budget_accepts_legacy_values() -> None:
+    payload = {
+        **PROFILE,
+        "learning_budget": {
+            "band": "Below ₹1,000",
+            "period": "monthly",
+            "course_preference": "paid",
+            "preferred_duration": "3-6 months",
+        },
+    }
+
+    profile = ProfileRequest.model_validate(payload)
+
+    assert profile.learning_budget.period == "Monthly"
+    assert profile.learning_budget.course_preference == "Paid courses only"
     assert profile.learning_budget.preferred_duration == "3–6 months"
 
 

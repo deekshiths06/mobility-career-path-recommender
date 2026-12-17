@@ -14,10 +14,35 @@ function formatDate(value) {
 }
 
 export default function SettingsPage() {
-  const { user } = useAuth();
+  const { user, updateUserType } = useAuth();
   const [confirming, setConfirming] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [switchingType, setSwitchingType] = useState(false);
   const [status, setStatus] = useState(null);
+
+  async function handleSwitchType() {
+    if (!user || !updateUserType) return;
+    const nextType = user.user_type === 'Student' ? 'Employee' : 'Student';
+    if (!window.confirm(`Switch your profile type from ${user.user_type} to ${nextType}? Your saved details will be preserved.`)) return;
+    setSwitchingType(true);
+    setStatus(null);
+    try {
+      const updated = await updateUserType(nextType);
+      setStatus({
+        type: 'success',
+        title: `Profile type updated to ${updated.user_type}`,
+        message: 'Your account type was saved. Recommendations will refresh based on your updated profile type when you regenerate them.',
+      });
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        title: 'Could not switch profile type',
+        message: err.message || 'The server could not update your profile type. Please try again.',
+      });
+    } finally {
+      setSwitchingType(false);
+    }
+  }
 
   async function handleClearProfile() {
     if (!user) return;
@@ -88,16 +113,16 @@ export default function SettingsPage() {
               <span>Edit career profile</span>
               <strong className="text-link">Open profile <Icon name="arrow-right" size={16} /></strong>
             </Link>
-            <Link to="/select-user" className="settings-row">
-              <span>Change profile type</span>
-              <strong className="text-link">Choose type <Icon name="arrow-right" size={16} /></strong>
-            </Link>
+            <button type="button" className="settings-row settings-row-button" onClick={handleSwitchType} disabled={!user || switchingType || clearing}>
+              <span>Profile type ({user?.user_type || 'Not set'})</span>
+              <strong className="text-link">{switchingType ? 'Switching...' : `Switch to ${user?.user_type === 'Student' ? 'Employee' : 'Student'}`} <Icon name="arrow-right" size={16} /></strong>
+            </button>
             <button type="button" className="settings-row settings-row-button" onClick={() => setConfirming(true)} disabled={!user || clearing}>
               <span>Clear career profile</span>
               <strong className="text-link text-link-danger">Clear saved profile <Icon name="arrow-right" size={16} /></strong>
             </button>
           </div>
-          <p className="auth-hint">Your account type stays linked to your registration and cannot be changed here.</p>
+          <p className="auth-hint">Switching profile type keeps your account and saved profile details. You can also switch from the Profile page.</p>
         </section>
       </div>
 

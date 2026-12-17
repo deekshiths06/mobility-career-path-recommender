@@ -35,6 +35,10 @@ export default function UserSelectPage({ initialUserType }) {
     navigate('/profile');
   };
 
+  if (user) {
+    return <Navigate to="/profile" replace />;
+  }
+
   if (isRoleStart) {
     saveProfile({ ...(existing || {}), user_type: requestedType });
     return <Navigate to="/profile" replace />;

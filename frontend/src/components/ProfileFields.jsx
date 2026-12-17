@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import Icon from './Icon';
 import { asText, optionsForField } from '../utils/profileSchema';
 
@@ -101,27 +101,25 @@ export function ComboboxField({
     <div className="combobox-wrap">
       <FieldShell id={id} label={label} error={error} required={required} help={help}>
         {(describedBy) => (
-          <>
-            <div className="combobox-input">
-              <Icon name="search" size={16} />
-              <input
-                id={id}
-                name={id}
-                type="text"
-                list={`${id}-options`}
-                value={value}
-                onChange={(event) => onChange(id, event.target.value)}
-                aria-invalid={Boolean(error)}
-                aria-describedby={describedBy}
-                disabled={disabled}
-                required={required}
-                autoComplete="off"
-              />
-              <datalist id={`${id}-options`}>
-                {safeOptions.map((option) => <option key={option} value={option} />)}
-              </datalist>
-            </div>
-          </>
+          <div className="combobox-input">
+            <Icon name="search" size={16} />
+            <input
+              id={id}
+              name={id}
+              type="text"
+              list={`${id}-options`}
+              value={value}
+              onChange={(event) => onChange(id, event.target.value)}
+              aria-invalid={Boolean(error)}
+              aria-describedby={describedBy}
+              disabled={disabled}
+              required={required}
+              autoComplete="off"
+            />
+            <datalist id={`${id}-options`}>
+              {safeOptions.map((option) => <option key={option} value={option} />)}
+            </datalist>
+          </div>
         )}
       </FieldShell>
       {showCustom && (
@@ -240,11 +238,13 @@ export function RadioGroup({ name, label, value, onChange, error, required }) {
 }
 
 export function LocationGroup({ prefix, title, values, options, errors, onChange, loading, metadata }) {
+  const stateValue = asText(values[`${prefix}state`]);
+  const districtValue = asText(values[`${prefix}district`]);
   const levels = [
-    { key: 'country', label: 'Country', options: [asText(values.country) || 'India'], disabled: true },
-    { key: 'state', label: 'State / union territory', options: options.states, disabled: false },
-    { key: 'district', label: 'District', options: options.districts, disabled: !asText(values[`${prefix}state`]) },
-    { key: 'city', label: 'City / town', options: options.cities, disabled: !asText(values[`${prefix}district`]) },
+    { key: 'country', label: 'Country', options: [asText(values.country) || 'India'], disabled: true, help: '' },
+    { key: 'state', label: 'State / union territory', options: options.states, disabled: false, help: 'Choose a state/UT or type your own.' },
+    { key: 'district', label: 'District', options: options.districts, disabled: false, help: stateValue && options.districts.length === 0 && !loading ? 'No district list for this selection. You can type the district name.' : (stateValue ? 'Choose a district or type your own.' : 'Select a state first, or type a district.') },
+    { key: 'city', label: 'City / town', options: options.cities, disabled: false, help: districtValue && options.cities.length === 0 && !loading ? 'No city list for this district. Type the city/town name.' : (districtValue ? 'Choose a city/town or type your own.' : 'Select a district first, or type a city/town.') },
   ];
 
   return (
@@ -264,6 +264,7 @@ export function LocationGroup({ prefix, title, values, options, errors, onChange
               onChange={onChange}
               error={errors[name]}
               disabled={level.disabled}
+              help={level.help}
               customKey={customKey}
               customValue={values[customKey]}
               customError={errors[customKey]}
@@ -271,12 +272,11 @@ export function LocationGroup({ prefix, title, values, options, errors, onChange
           );
         })}
       </div>
-      {loading && <p className="field-hint">Loading location options...</p>}
+      {loading && <p className="field-hint">Loading location suggestions...</p>}
+      <p className="field-hint">If your exact location is not listed, type it manually. Manual entries are saved with your profile.</p>
       {metadata?.source && (
-        <p className="field-hint">
-          Source: {metadata.source}
-          {metadata.snapshot_date && ` · Snapshot: ${metadata.snapshot_date}`}
-          {metadata.license && ` · ${metadata.license}`}
+        <p className="field-hint location-source-note">
+          Source: {metadata.source}{metadata.snapshot_date && ` (snapshot ${metadata.snapshot_date})`}
         </p>
       )}
     </fieldset>
@@ -321,53 +321,29 @@ export function BudgetFields({ budget, options, errors, onChange }) {
           error={errors.budget_period}
         />
         <SelectField
-          id="preferred_duration"
+          id="budget_preferred_duration"
           label="Preferred learning duration"
           value={budget.preferred_duration}
-          options={optionsForField(options, 'preferred_duration')}
+          options={options.learningDurations || []}
           onChange={bind('preferred_duration')}
           error={errors.budget_preferred_duration}
         />
         <SelectField
           id="budget_course_preference"
-          label="Free / paid / both"
+          label="Course preference"
           value={budget.course_preference}
           options={options.coursePreferences}
           onChange={bind('course_preference')}
-          error={errors.budget_course_preference}
         />
         <SelectField
           id="budget_mode"
-          label="Learning mode"
+          label="Preferred mode"
           value={budget.mode}
           options={options.learningModes}
           onChange={bind('mode')}
-          error={errors.budget_mode}
-        />
-        <TextField
-          id="budget_currency"
-          label="Currency"
-          value={budget.currency}
-          onChange={bind('currency')}
-          disabled
-          help="This application uses Indian rupees for training costs."
         />
       </div>
     </fieldset>
-  );
-}
-
-export function ReviewList({ items }) {
-  if (!items.length) return <p className="empty-note">Add some profile details to review them here.</p>;
-  return (
-    <dl className="detail-rows review-list">
-      {items.map((item) => (
-        <div className="detail-row" key={item.label}>
-          <dt>{item.label}</dt>
-          <dd>{item.value}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 
@@ -376,24 +352,37 @@ export function FieldGroup({ title, description, children }) {
     <div className="field-group">
       <div className="field-group-head">
         <h3>{title}</h3>
-        {description && <p className="field-hint">{description}</p>}
+        {description && <p>{description}</p>}
       </div>
       <div className="form-grid">{children}</div>
     </div>
   );
 }
 
-export function ListField({ form, options, name, label, max, errors, onChange, help }) {
+export function ReviewList({ items }) {
+  return (
+    <dl className="review-list">
+      {items.map((item) => (
+        <div key={item.label} className="review-row">
+          <dt>{item.label}</dt>
+          <dd>{item.value || 'Not provided'}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function ListField(props) {
   return (
     <MultiCombobox
-      id={name}
-      label={label}
-      options={optionsForField(options, name, form)}
-      values={form[name]}
-      max={max}
-      onChange={onChange}
-      error={errors[name]}
-      help={help}
+      id={props.name}
+      label={props.label}
+      options={optionsForField(props.options, props.name, props.form)}
+      values={props.form[props.name]}
+      max={props.max}
+      onChange={props.onChange}
+      error={props.errors[props.name]}
+      help={props.help}
     />
   );
 }

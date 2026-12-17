@@ -14,6 +14,7 @@ import {
   Pill,
   SectionHeader,
 } from './Shared';
+import PathwayVisual from '../visuals/PathwayVisual';
 
 function toneForStatus(status) {
   const value = textOr(status, '').toLowerCase();
@@ -150,6 +151,7 @@ export default function PathwaySection({ recommendation }) {
           </div>
         </header>
         <div className="db-card-body">
+          <PathwayVisual recommendation={recommendation} />
           {routeAvailable && routeNodes.length ? (
             <div className="db-route-map">
               {routeNodes.map((node, index) => (
@@ -166,8 +168,7 @@ export default function PathwaySection({ recommendation }) {
             <div className="db-route-unavailable">
               <Icon name="alert" size={18} />
               <p>
-                A complete route through catalog careers was not found. The stages below use only your profile
-                and the target career, without adding an unsupported career step.
+                A dataset-verified career transition route was not available. The plan below shows general preparation milestones for this target career (not guaranteed job transitions).
               </p>
             </div>
           )}

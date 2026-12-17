@@ -1,42 +1,54 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion, useReducedMotion } from 'motion/react';
 import Icon from '../components/Icon';
-import RemoteImage from '../components/RemoteImage';
 import StatusBanner from '../components/StatusBanner';
+import AuthStudentVisual from '../components/AuthStudentVisual';
 import { useAuth } from '../hooks/useAuth';
 import { EMAIL_PATTERN, USER_TYPES } from '../utils/constants';
 
 function validate(values) {
   const errors = {};
-  if (!values.fullName.trim()) {
-    errors.fullName = 'Full name is required.';
-  } else if (values.fullName.trim().length < 2) {
-    errors.fullName = 'Enter at least 2 characters.';
-  }
-  if (!values.email.trim()) {
-    errors.email = 'Email is required.';
-  } else if (!EMAIL_PATTERN.test(values.email.trim())) {
-    errors.email = 'Enter a valid email address.';
-  }
-  if (!values.password) {
-    errors.password = 'Password is required.';
-  } else if (values.password.length < 8) {
-    errors.password = 'Use at least 8 characters.';
-  }
-  if (!values.confirmPassword) {
-    errors.confirmPassword = 'Confirm your password.';
-  } else if (values.password !== values.confirmPassword) {
-    errors.confirmPassword = 'Passwords do not match.';
-  }
-  if (!USER_TYPES.includes(values.userType)) {
-    errors.userType = 'Choose Student or Employee.';
-  }
+  if (!values.fullName.trim()) errors.fullName = 'Full name is required.';
+  else if (values.fullName.trim().length < 2) errors.fullName = 'Enter at least 2 characters.';
+  if (!values.email.trim()) errors.email = 'Email is required.';
+  else if (!EMAIL_PATTERN.test(values.email.trim())) errors.email = 'Enter a valid email address.';
+  if (!values.password) errors.password = 'Password is required.';
+  else if (values.password.length < 8) errors.password = 'Use at least 8 characters.';
+  if (!values.confirmPassword) errors.confirmPassword = 'Confirm your password.';
+  else if (values.password !== values.confirmPassword) errors.confirmPassword = 'Passwords do not match.';
+  if (!USER_TYPES.includes(values.userType)) errors.userType = 'Choose Student or Employee.';
   return errors;
+}
+
+function RegisterVisual() {
+  const points = [
+    'Secure password handling and protected pages',
+    'Choose the Student or Employee workflow',
+    'No change to the existing recommendation engine',
+  ];
+  return (
+    <aside className="auth-showcase auth-showcase-student">
+      <div className="auth-showcase-copy">
+        <p className="eyebrow">Build your future</p>
+        <h1>Your Next Opportunity Starts Here.</h1>
+        <p className="lead">Create your account and turn your education, skills, and ambition into a clear, personalized career pathway.</p>
+        <ul className="auth-points">
+          {points.map((p) => <li key={p}><Icon name="check-circle" size={19} /> {p}</li>)}
+        </ul>
+      </div>
+      <div className="auth-showcase-visual">
+        <AuthStudentVisual />
+      </div>
+      <Link to="/" className="auth-back"><Icon name="arrow-left" size={16} /> Back to home</Link>
+    </aside>
+  );
 }
 
 export default function RegisterPage() {
   const navigate = useNavigate();
   const { register } = useAuth();
+  const reduce = useReducedMotion();
   const [form, setForm] = useState({ fullName: '', email: '', password: '', confirmPassword: '', userType: '' });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -55,7 +67,6 @@ export default function RegisterPage() {
     const nextErrors = validate(form);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
-
     setSubmitting(true);
     setError('');
     try {
@@ -75,34 +86,11 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="page auth-page">
+    <div className="page auth-page auth-page-student">
       <div className="container auth-layout">
-        <aside className="auth-showcase">
-          <div className="auth-showcase-copy">
-            <p className="eyebrow">Get started</p>
-            <h1>Create your career account</h1>
-            <p className="lead">
-              Register once to keep your profile, recommendations, and dashboard connected to you.
-            </p>
-            <ul className="auth-points">
-              <li><Icon name="check-circle" size={19} /> Secure password handling and protected pages</li>
-              <li><Icon name="check-circle" size={19} /> Choose the Student or Employee workflow</li>
-              <li><Icon name="check-circle" size={19} /> No change to the existing recommendation engine</li>
-            </ul>
-          </div>
-          <div className="auth-image-frame">
-            <RemoteImage
-              src="/images/career-students.jpg"
-              fallback="/images/career-training.jpg"
-              alt="Indian students planning their career together with a laptop"
-            />
-            <span className="auth-image-caption"><Icon name="graduation-cap" size={16} /> Start with your story</span>
-          </div>
-          <Link to="/" className="auth-back"><Icon name="arrow-left" size={16} /> Back to home</Link>
-        </aside>
-
+        <RegisterVisual />
         <section className="auth-panel">
-          <div className="card auth-card">
+          <motion.div className="card auth-card" initial={reduce ? false : { opacity: 0, y: 18 }} animate={reduce ? undefined : { opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
             <span className="auth-badge"><Icon name="user" size={24} /></span>
             <div>
               <h2>Create account</h2>
@@ -115,18 +103,7 @@ export default function RegisterPage() {
                 <label htmlFor="register-name">Full name <span className="required">*</span></label>
                 <div className="input-with-icon">
                   <Icon name="user" size={18} />
-                  <input
-                    id="register-name"
-                    name="fullName"
-                    type="text"
-                    autoComplete="name"
-                    placeholder="Your full name"
-                    value={form.fullName}
-                    onChange={handleChange}
-                    disabled={submitting}
-                    aria-invalid={Boolean(errors.fullName)}
-                    aria-describedby={errors.fullName ? 'register-name-error' : undefined}
-                  />
+                  <input id="register-name" name="fullName" type="text" autoComplete="name" placeholder="Your full name" value={form.fullName} onChange={handleChange} disabled={submitting} aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? 'register-name-error' : undefined} />
                 </div>
                 {errors.fullName && <span className="field-error" id="register-name-error" role="alert">{errors.fullName}</span>}
               </div>
@@ -135,18 +112,7 @@ export default function RegisterPage() {
                 <label htmlFor="register-email">Email address <span className="required">*</span></label>
                 <div className="input-with-icon">
                   <Icon name="mail" size={18} />
-                  <input
-                    id="register-email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                    value={form.email}
-                    onChange={handleChange}
-                    disabled={submitting}
-                    aria-invalid={Boolean(errors.email)}
-                    aria-describedby={errors.email ? 'register-email-error' : undefined}
-                  />
+                  <input id="register-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={handleChange} disabled={submitting} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'register-email-error' : undefined} />
                 </div>
                 {errors.email && <span className="field-error" id="register-email-error" role="alert">{errors.email}</span>}
               </div>
@@ -156,26 +122,8 @@ export default function RegisterPage() {
                   <label htmlFor="register-password">Password <span className="required">*</span></label>
                   <div className="input-with-icon">
                     <Icon name="lock" size={18} />
-                    <input
-                      id="register-password"
-                      name="password"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      placeholder="At least 8 characters"
-                      value={form.password}
-                      onChange={handleChange}
-                      disabled={submitting}
-                      aria-invalid={Boolean(errors.password)}
-                      aria-describedby={errors.password ? 'register-password-error' : undefined}
-                    />
-                    <button
-                      type="button"
-                      className="password-toggle"
-                      onClick={() => setShowPassword((visible) => !visible)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      aria-pressed={showPassword}
-                      disabled={submitting}
-                    >
+                    <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 8 characters" value={form.password} onChange={handleChange} disabled={submitting} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? 'register-password-error' : undefined} />
+                    <button type="button" className="password-toggle" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} disabled={submitting}>
                       <Icon name={showPassword ? 'eye-off' : 'eye'} size={18} />
                     </button>
                   </div>
@@ -186,26 +134,8 @@ export default function RegisterPage() {
                   <label htmlFor="register-confirm">Confirm password <span className="required">*</span></label>
                   <div className="input-with-icon">
                     <Icon name="lock" size={18} />
-                    <input
-                      id="register-confirm"
-                      name="confirmPassword"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      placeholder="Repeat your password"
-                      value={form.confirmPassword}
-                      onChange={handleChange}
-                      disabled={submitting}
-                      aria-invalid={Boolean(errors.confirmPassword)}
-                      aria-describedby={errors.confirmPassword ? 'register-confirm-error' : undefined}
-                    />
-                    <button
-                      type="button"
-                      className="password-toggle"
-                      onClick={() => setShowPassword((visible) => !visible)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      aria-pressed={showPassword}
-                      disabled={submitting}
-                    >
+                    <input id="register-confirm" name="confirmPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Repeat your password" value={form.confirmPassword} onChange={handleChange} disabled={submitting} aria-invalid={Boolean(errors.confirmPassword)} aria-describedby={errors.confirmPassword ? 'register-confirm-error' : undefined} />
+                    <button type="button" className="password-toggle" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} disabled={submitting}>
                       <Icon name={showPassword ? 'eye-off' : 'eye'} size={18} />
                     </button>
                   </div>
@@ -218,21 +148,9 @@ export default function RegisterPage() {
                 <legend>I am a <span className="required">*</span></legend>
                 <div className="user-type-grid">
                   {USER_TYPES.map((type) => (
-                    <label
-                      key={type}
-                      className={`user-type-card${form.userType === type ? ' selected' : ''}`}
-                    >
-                      <input
-                        type="radio"
-                        name="userType"
-                        value={type}
-                        checked={form.userType === type}
-                        onChange={handleChange}
-                        disabled={submitting}
-                      />
-                      <span className="user-type-icon">
-                        <Icon name={type === 'Student' ? 'graduation-cap' : 'briefcase'} size={20} />
-                      </span>
+                    <label key={type} className={`user-type-card${form.userType === type ? ' selected' : ''}`}>
+                      <input type="radio" name="userType" value={type} checked={form.userType === type} onChange={handleChange} disabled={submitting} />
+                      <span className="user-type-icon"><Icon name={type === 'Student' ? 'graduation-cap' : 'briefcase'} size={20} /></span>
                       <span>
                         <strong>{type}</strong>
                         <small>{type === 'Student' ? 'Planning my next step' : 'Growing in my career'}</small>
@@ -248,10 +166,8 @@ export default function RegisterPage() {
               </button>
             </form>
 
-            <p className="auth-switch">
-              Already registered? <Link to="/login">Log in</Link>
-            </p>
-          </div>
+            <p className="auth-switch">Already registered? <Link to="/login">Log in</Link></p>
+          </motion.div>
         </section>
       </div>
     </div>

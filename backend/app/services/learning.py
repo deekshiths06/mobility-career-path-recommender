@@ -5,7 +5,7 @@ from typing import Any
 from app.config import DATASET_TARGET_COLUMN, LEARNING_LIMITS
 from app.schemas import ProfileRequest
 from app.services.catalog import get_career, split_items
-from app.services.courses import recommend_verified_courses
+from app.services.courses import recommend_credentials, recommend_verified_courses
 from app.services.dataset import load_dataset
 from app.services.skills import analyze_skill_gap
 from app.services.training import estimate_budget
@@ -64,6 +64,7 @@ def recommend_learning(profile: ProfileRequest, career: str | None = None) -> di
 
     verified = recommend_verified_courses(profile, gap, target)
     courses: list[dict[str, Any]] = verified["courses"]
+    credentials = recommend_credentials(profile, gap, target)
 
     certifications: list[dict[str, Any]] = []
     certification_missing = [item for item in missing if item["category"] == "certification"]
@@ -104,13 +105,17 @@ def recommend_learning(profile: ProfileRequest, career: str | None = None) -> di
     notes = [
         "Course details are shown only when an official source is available.",
         "Certification areas indicate skills to explore; they are not course titles.",
-        "Prices appear only when a verified price is available.",
+        "Professional certifications and course-completion credentials link to official provider pages.",
+        "Prices appear only when a verified price is available; unverified pricing is labelled.",
     ]
     notes.extend(verified["notes"])
+    notes.extend(credentials["notes"])
     return {
         "career": target,
         "courses": courses,
         "certifications": certifications,
+        "credentials": credentials["credentials"],
+        "credential_summary": credentials["credential_summary"],
         "budget_summary": verified["budget_summary"],
         "sources": verified["sources"],
         "last_verified": verified["last_verified"],

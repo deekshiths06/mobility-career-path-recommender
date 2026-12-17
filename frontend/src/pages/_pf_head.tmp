@@ -1,0 +1,42 @@
+﻿import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import Icon from '../components/Icon';
+import LoadingState from '../components/LoadingState';
+import StatusBanner from '../components/StatusBanner';
+import {
+  BudgetFields,
+  ComboboxField,
+  FieldGroup,
+  ListField,
+  LocationGroup,
+  RadioGroup,
+  ReviewList,
+  TextField,
+} from '../components/ProfileFields';
+import { useAuth } from '../hooks/useAuth';
+import { api } from '../services/api';
+import {
+  ACADEMIC_LEVELS,
+  HIGHER_EDUCATION_INTERESTS,
+  INDIAN_STATES,
+  JOB_INTERNSHIP_PREFERENCES,
+  OTHER_OPTION,
+  USER_TYPES,
+} from '../utils/constants';
+import {
+  asText,
+  buildProfilePayload,
+  careerSuggestions,
+  createInitialForm,
+  errorSectionKeys,
+  locationMetadata,
+  locationParent,
+  normalizeLocations,
+  normalizeProfileOptions,
+  optionsForField,
+  resolveOther,
+  reviewItems,
+  validateProfile,
+} from '../utils/profileSchema';
+import { clearRecommendation, loadProfile, saveProfile, saveRecommendation } from '../utils/storage';

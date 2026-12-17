@@ -50,7 +50,13 @@ def metadata() -> dict:
 
 @router.get("/careers", response_model=CareersResponse)
 def careers() -> dict:
-    return {"careers": career_names(), "source_dataset": DATA_PATH.name}
+    options = profile_options()
+    return {
+        "careers": options.get("careers", career_names()),
+        "source_dataset": DATA_PATH.name,
+        "dataset_careers": options.get("dataset_careers", career_names()),
+        "career_catalog": options.get("career_catalog", []),
+    }
 
 
 @router.get("/profile-options", response_model=ProfileOptionsResponse)
@@ -73,6 +79,10 @@ def career(career: str) -> dict:
 
 @router.post("/eligibility", response_model=EligibilityResponse)
 def eligibility(profile: ProfileRequest) -> dict:
+    from app.services.catalog import is_known_career
+    from app.services.recommender import recommend
+    if not is_known_career(profile.target_career):
+        return recommend(profile)["eligibility"]
     return check_eligibility(profile)
 
 
@@ -83,17 +93,29 @@ def skill_gap(profile: ProfileRequest) -> dict:
 
 @router.post("/pathway", response_model=PathwayResponse)
 def pathway(profile: ProfileRequest) -> dict:
+    from app.services.catalog import is_known_career
+    from app.services.recommender import recommend
+    if not is_known_career(profile.target_career):
+        return recommend(profile)["pathway"]
     return find_path(profile, recommend_learning(profile))
 
 
 @router.post("/training-plan", response_model=TrainingResponse)
 def training_plan(profile: ProfileRequest) -> dict:
+    from app.services.catalog import is_known_career
+    from app.services.recommender import recommend
     gap = analyze_skill_gap(profile, profile.target_career)
+    if not is_known_career(profile.target_career):
+        return recommend(profile)["training"]
     return build_training_plan(gap, profile)
 
 
 @router.post("/learning-recommendations", response_model=LearningResponse)
 def learning_recommendations(profile: ProfileRequest) -> dict:
+    from app.services.catalog import is_known_career
+    from app.services.recommender import recommend
+    if not is_known_career(profile.target_career):
+        return recommend(profile)["learning"]
     return recommend_learning(profile)
 
 

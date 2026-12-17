@@ -49,3 +49,18 @@ class InvalidCredentialsError(AppError):
 class ProfileNotFoundError(AppError):
     status_code = 422
     code = "profile_not_found"
+
+
+class ChatUnavailableError(AppError):
+    status_code = 503
+    code = "chat_unavailable"
+
+
+class ChatProviderError(AppError):
+    status_code = 502
+    code = "chat_provider_error"
+
+
+class ChatRateLimitError(AppError):
+    status_code = 429
+    code = "chat_rate_limit"
